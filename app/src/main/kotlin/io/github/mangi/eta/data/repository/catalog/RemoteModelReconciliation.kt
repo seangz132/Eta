@@ -68,9 +68,7 @@ internal fun reconcileRemoteModels(
         remoteByKey.forEach { (key, remote) ->
             if (key !in consumed && key in adopted) {
                 require(remote.id.isNotBlank()) {
-                    AppStrings.get(
-                        R.string.repo_err_remote_model_missing_local_id,
-                        "远端模型缺少本地标识",
+                    AppStrings.get(R.string.repo_err_remote_model_missing_local_id, "Remote model is missing a local identifier",
                     )
                 }
                 add(remote.copy(

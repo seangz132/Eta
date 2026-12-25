@@ -56,9 +56,9 @@ internal object AgentConsolidatedTools {
         ) : Resolution {
             val message: String
                 get() = if (provided.isEmpty()) {
-                    "缺少必填参数 $discriminator，可选值：${validSelectors.joinToString(", ")}"
+                    "Missing required parameter $discriminator; allowed values: ${validSelectors.joinToString(", ")}"
                 } else {
-                    "不支持的 $discriminator=\"$provided\"，可选值：${validSelectors.joinToString(", ")}"
+                    "Unsupported $discriminator=\"$provided\"; allowed values: ${validSelectors.joinToString(", ")}"
                 }
         }
     }

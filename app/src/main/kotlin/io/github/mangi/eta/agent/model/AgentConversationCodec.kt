@@ -16,7 +16,7 @@ import org.json.JSONTokener
  * 持久层保持既有序列化字段兼容，运行期回放载荷、签名、瞬态屏幕文本与内联图片绝不写入持久记录。
  */
 internal object AgentConversationCodec {
-    const val IMAGE_OMITTED_TEXT = "[图片观察已在当前回合使用，未写入持久会话]"
+    const val IMAGE_OMITTED_TEXT = "[Image observation was used in this turn and was not written to the persisted session]"
 
     private val json = Json {
         ignoreUnknownKeys = true

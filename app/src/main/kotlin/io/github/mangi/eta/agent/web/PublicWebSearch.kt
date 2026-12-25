@@ -45,10 +45,10 @@ internal object PublicWebSearch {
         validateLimit(maxResults)
         if (query.isBlank() || query.length > MAX_QUERY_CHARS || '\u0000' in query ||
             !Charsets.UTF_8.newEncoder().canEncode(query)
-        ) fail("INVALID_ARGUMENT", "query 必须为 1 到 2000 个字符的有效文本")
+        ) fail("INVALID_ARGUMENT", "query must be valid text of 1 to 2000 characters")
         val url = requireNotNull(SEARCH_ENDPOINT.toHttpUrlOrNull()).newBuilder()
             .addQueryParameter("q", query.trim()).build().toString()
-        if (url.length > MAX_URL_CHARS) fail("INVALID_ARGUMENT", "查询编码后的网址超过长度限制，请缩短 query")
+        if (url.length > MAX_URL_CHARS) fail("INVALID_ARGUMENT", "Encoded query URL exceeds the length limit; shorten query")
         return url
     }
 
@@ -60,17 +60,17 @@ internal object PublicWebSearch {
     ): SearchPage {
         validateLimit(maxResults)
         ensureActive()
-        if (html.length > MAX_HTML_CHARS) fail("SEARCH_RESPONSE_TOO_LARGE", "搜索页面超过解析大小限制")
+        if (html.length > MAX_HTML_CHARS) fail("SEARCH_RESPONSE_TOO_LARGE", "Search page exceeds the parse size limit")
         val base = httpUrl(finalUrl)?.takeIf { isSearchHost(it.host) }
-            ?: fail("SEARCH_PARSE_FAILED", "搜索响应没有来自预期的搜索站点")
+            ?: fail("SEARCH_PARSE_FAILED", "Search response did not come from the expected search site")
         val document = Jsoup.parse(html, base.toString())
         ensureActive()
         if (document.selectFirst("#challenge-form, .anomaly-modal__modal, .anomaly-modal__puzzle") != null ||
             document.select("form[action]").any { form ->
                 base.resolve(form.attr("action"))?.encodedPath == "/anomaly.js"
             }
-        ) fail("SEARCH_CHALLENGE", "搜索站点要求人工验证，请在浏览器中处理或稍后重试")
-        if (rateLimited(document)) fail("SEARCH_RATE_LIMITED", "搜索站点暂时限制请求，请稍后重试")
+        ) fail("SEARCH_CHALLENGE", "The search site requires human verification; handle it in the browser or try again later")
+        if (rateLimited(document)) fail("SEARCH_RATE_LIMITED", "The search site is temporarily limiting requests; try again later")
 
         val blocks = document.select("#links .web-result, .results > .result")
             .filterNot { it.hasClass("result--ad") || it.hasClass("result--no-result") }
@@ -110,7 +110,7 @@ internal object PublicWebSearch {
         if (results.isEmpty()) {
             val emptyNotice = document.selectFirst(".no-results")
             if (blocks.isNotEmpty() || emptyNotice == null || emptyNotice.text().isBlank()) {
-                fail("SEARCH_PARSE_FAILED", "未识别到搜索结果或明确的无结果提示，页面结构可能已变化")
+                fail("SEARCH_PARSE_FAILED", "No search results or explicit no-results notice were recognized; the page structure may have changed")
             }
         }
         ensureActive()
@@ -148,7 +148,7 @@ internal object PublicWebSearch {
     }
 
     private fun validateLimit(maxResults: Int) {
-        if (maxResults !in 1..10) fail("INVALID_ARGUMENT", "max_results 必须为 1 到 10")
+        if (maxResults !in 1..10) fail("INVALID_ARGUMENT", "max_results must be 1 to 10")
     }
 
     private fun fail(code: String, message: String): Nothing = throw WebSearchException(code, message)

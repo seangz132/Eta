@@ -15,6 +15,7 @@ import io.github.mangi.eta.R
 import io.github.mangi.eta.agent.accessibility.AgentAccessibilityService
 import io.github.mangi.eta.agent.device.DeviceLocationProvider
 import io.github.mangi.eta.agent.device.RootAccess
+import io.github.mangi.eta.agent.voice.EtaVoiceInteractionService
 import io.github.mangi.eta.ui.model.PermissionGroupUi
 import io.github.mangi.eta.ui.model.PermissionHealthItemUi
 import io.github.mangi.eta.ui.model.PermissionHealthUiState
@@ -69,6 +70,7 @@ private fun buildPermissionHealthState(context: Context): PermissionHealthUiStat
     val locationAccess = DeviceLocationProvider.accessState(context)
     val notificationHistoryEnabled = io.github.mangi.eta.agent.device.AgentNotificationHistoryService.isEnabled(context)
     val usageAccessEnabled = io.github.mangi.eta.agent.tool.personal.AgentPersonalContextTools.hasUsageAccess(context)
+    val assistantEnabled = isDefaultDigitalAssistant(context)
 
     return PermissionHealthUiState(
         items = listOfNotNull(
@@ -86,6 +88,18 @@ private fun buildPermissionHealthState(context: Context): PermissionHealthUiStat
                 summary = context.getString(R.string.permission_overlay_summary),
                 status = if (overlayEnabled) PermissionStatusUi.Available else PermissionStatusUi.Missing,
                 primaryActionLabel = if (overlayEnabled) null else context.getString(R.string.state_ui_to_authorize_762ec4),
+                group = PermissionGroupUi.Core,
+            ),
+            PermissionHealthItemUi(
+                id = "digital_assistant",
+                title = context.getString(R.string.permission_digital_assistant_title),
+                summary = if (assistantEnabled) {
+                    context.getString(R.string.permission_digital_assistant_ready)
+                } else {
+                    context.getString(R.string.permission_digital_assistant_summary)
+                },
+                status = if (assistantEnabled) PermissionStatusUi.Available else PermissionStatusUi.Missing,
+                primaryActionLabel = if (assistantEnabled) null else context.getString(R.string.state_ui_to_open_13ec17),
                 group = PermissionGroupUi.Core,
             ),
             PermissionHealthItemUi(
@@ -206,6 +220,15 @@ private fun buildPermissionHealthState(context: Context): PermissionHealthUiStat
             ),
         )
     )
+}
+
+private fun isDefaultDigitalAssistant(context: Context): Boolean {
+    val assistant = Settings.Secure.getString(context.contentResolver, "assistant").orEmpty()
+    val voiceInteraction = Settings.Secure.getString(context.contentResolver, "voice_interaction_service").orEmpty()
+    val expected = ComponentName(context, EtaVoiceInteractionService::class.java).flattenToString()
+    return assistant.contains(context.packageName) ||
+        voiceInteraction.equals(expected, ignoreCase = true) ||
+        voiceInteraction.contains(context.packageName)
 }
 
 private fun isAgentAccessibilityEnabled(context: Context): Boolean {

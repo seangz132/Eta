@@ -299,32 +299,32 @@ internal object ProtocolCompat {
         val dialect = when (resolvedSource) {
             ProviderSourceTypes.BAILIAN -> when {
                 model.startsWith("qwen3.7-") -> DialectSpec(
-                    label = "百炼 Qwen",
+                    label = "Bailian Qwen",
                     format = OpenAiChatThinkingFormat.QWEN_BUDGET,
                 )
                 model.startsWith("qwen3.8-") -> DialectSpec(
-                    label = "百炼 Qwen",
+                    label = "Bailian Qwen",
                     format = OpenAiChatThinkingFormat.OPENAI_EFFORT,
                     clearBudgetField = true,
                 )
                 "deepseek" in model || model.startsWith("kimi-k3") -> DialectSpec(
-                    label = "阿里百炼",
+                    label = "Alibaba Bailian",
                     format = OpenAiChatThinkingFormat.OPENAI_EFFORT,
                 )
                 model.startsWith("kimi-k2.6") || model.startsWith("kimi-k2.5") -> DialectSpec(
-                    label = "百炼 Kimi",
+                    label = "Bailian Kimi",
                     format = OpenAiChatThinkingFormat.THINKING_TOGGLE,
                     effortMap = emptyMap(),
                     keepAllThinking = model.startsWith("kimi-k2.6"),
                     keepAllOnDefault = model.startsWith("kimi-k2.6"),
                 )
                 else -> DialectSpec(
-                    label = "阿里百炼",
+                    label = "Alibaba Bailian",
                     format = OpenAiChatThinkingFormat.OPENAI_EFFORT,
                 )
             }
             ProviderSourceTypes.SILICONFLOW -> DialectSpec(
-                label = "硅基流动",
+                label = "SiliconFlow",
                 format = OpenAiChatThinkingFormat.SILICONFLOW_BUDGET,
             )
             ProviderSourceTypes.DEEPSEEK -> DialectSpec(
@@ -333,17 +333,17 @@ internal object ProtocolCompat {
                 effortMap = DEEPSEEK_CHAT_EFFORT_MAP,
             )
             ProviderSourceTypes.VOLCENGINE -> DialectSpec(
-                label = "火山方舟",
+                label = "Volcengine Ark",
                 format = OpenAiChatThinkingFormat.THINKING_TOGGLE,
                 effortMap = VOLCENGINE_EFFORT_MAP,
             )
             ProviderSourceTypes.ZHIPU -> DialectSpec(
-                label = "智谱 AI",
+                label = "Zhipu AI",
                 format = OpenAiChatThinkingFormat.ZHIPU_THINKING,
                 effortMap = ZHIPU_EFFORT_MAP,
             )
             ProviderSourceTypes.HUNYUAN -> DialectSpec(
-                label = "腾讯混元",
+                label = "Tencent Hunyuan",
                 format = OpenAiChatThinkingFormat.THINKING_TOGGLE,
                 effortMap = emptyMap(),
             )
@@ -443,7 +443,7 @@ internal object ProtocolCompat {
         return when (resolvedSource) {
             ProviderSourceTypes.VOLCENGINE -> OpenAiResponsesProtocolCompat(
                 sourceType = resolvedSource,
-                dialectLabel = "火山方舟",
+                dialectLabel = "Volcengine Ark",
                 thinkingFormat = OpenAiResponsesThinkingFormat.THINKING_TOGGLE_AND_REASONING,
                 effortMap = VOLCENGINE_EFFORT_MAP,
                 supportsPromptCacheKey = profile == null,
@@ -452,7 +452,7 @@ internal object ProtocolCompat {
             )
             ProviderSourceTypes.ZHIPU -> OpenAiResponsesProtocolCompat(
                 sourceType = resolvedSource,
-                dialectLabel = "智谱 AI",
+                dialectLabel = "Zhipu AI",
                 thinkingFormat = OpenAiResponsesThinkingFormat.REASONING_WITHOUT_SUMMARY,
                 effortMap = ZHIPU_EFFORT_MAP,
                 supportsPromptCacheKey = profile == null,
@@ -461,7 +461,7 @@ internal object ProtocolCompat {
             )
             ProviderSourceTypes.HUNYUAN -> OpenAiResponsesProtocolCompat(
                 sourceType = resolvedSource,
-                dialectLabel = "腾讯混元",
+                dialectLabel = "Tencent Hunyuan",
                 thinkingFormat = OpenAiResponsesThinkingFormat.THINKING_TOGGLE_ONLY,
                 effortMap = emptyMap(),
                 supportsPromptCacheKey = profile == null,

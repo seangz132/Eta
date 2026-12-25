@@ -114,9 +114,7 @@ internal object VertexGenerateContentRequest {
         val thinking = JSONObject().put("includeThoughts", true)
         if (effort != ReasoningEffort.DEFAULT) {
             require(effort in GeminiModelCapabilities.configurableEfforts) {
-                AppStrings.get(
-                    R.string.provider_err_vertex_thinking_unsupported,
-                    "Vertex AI 协议不支持所选思考档位，请使用 Default 或协议支持的档位。",
+                AppStrings.get(R.string.provider_err_vertex_thinking_unsupported, "Vertex AI protocol does not support the selected reasoning effort. Choose Default or a supported effort.",
                 )
             }
             thinking.put("thinkingLevel", effort.wireValue.uppercase())
@@ -250,7 +248,7 @@ internal object VertexContentHistory {
                         if (fn != null) {
                             val originalId = fn.optString("id").takeIf(String::isNotBlank)
                             val mappedId = requireNotNull(toolCalls.getOrNull(callCursor)?.id?.takeIf(String::isNotBlank)) {
-                                AppStrings.get(R.string.provider_err_vertex_tool_call_id_missing, "Vertex AI 工具调用缺少 Eta 调用标识。")
+                                AppStrings.get(R.string.provider_err_vertex_tool_call_id_missing, "Vertex AI tool call is missing an Eta call ID.")
                             }
                             activeBatchOrder += mappedId
                             pendingCalls[mappedId] = LiveCall(fn.getString("name"), originalId)
@@ -323,7 +321,7 @@ internal object VertexContentHistory {
     private fun imagePart(url: String, mimeType: String? = null): JSONObject {
         if (url.startsWith("data:image/", ignoreCase = true)) {
             val parsed = requireNotNull(DataUrlImage.parseBase64(url, requireImageMediaType = true)) {
-                AppStrings.get(R.string.provider_err_gemini_image_source, "Gemini 图片输入必须为 Base64 图片或可访问的图片地址。")
+                AppStrings.get(R.string.provider_err_gemini_image_source, "Gemini image input must be a Base64 image or an accessible image URL.")
             }
             return JSONObject().put(
                 "inlineData",
@@ -332,10 +330,10 @@ internal object VertexContentHistory {
             )
         }
         require(url.startsWith("https://", true) || url.startsWith("http://", true) || url.startsWith("gs://")) {
-            AppStrings.get(R.string.provider_err_gemini_image_url_invalid, "Gemini 图片输入地址无效。")
+            AppStrings.get(R.string.provider_err_gemini_image_url_invalid, "Invalid Gemini image input URL.")
         }
         val resolvedMimeType = requireNotNull(mimeType?.takeIf { it.startsWith("image/") } ?: inferImageMimeType(url)) {
-            AppStrings.get(R.string.provider_err_gemini_image_mime_unknown, "无法识别 Gemini 图片地址的媒体类型。")
+            AppStrings.get(R.string.provider_err_gemini_image_mime_unknown, "Unable to identify the media type of the Gemini image URL.")
         }
         return JSONObject().put("fileData", JSONObject().put("fileUri", url).put("mimeType", resolvedMimeType))
     }

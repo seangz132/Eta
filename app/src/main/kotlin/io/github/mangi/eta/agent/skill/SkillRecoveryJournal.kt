@@ -63,7 +63,7 @@ internal class PendingSkillRecoveryJournal private constructor(
                 record
             }
         }
-        check(found) { "恢复日志中不存在 Skill：$skillId" }
+        check(found) { "Skill $skillId is not in the recovery journal" }
         writeJournalAtomically(operationDirectory, records)
     }
 
@@ -74,7 +74,7 @@ internal class PendingSkillRecoveryJournal private constructor(
             records: List<SkillRecoveryRecord>,
         ): PendingSkillRecoveryJournal {
             validateOperationDirectory(skillsRoot, operationDirectory)
-            require(records.isNotEmpty()) { "恢复日志至少需要一个 Skill" }
+            require(records.isNotEmpty()) { "The recovery journal needs at least one Skill" }
             validateRecords(records)
             writeJournalAtomically(operationDirectory, records)
             return PendingSkillRecoveryJournal(operationDirectory, records)
@@ -95,12 +95,12 @@ internal fun recoverPendingSkillOperations(
     val workRoot = skillInstallerWorkRoot(skillsRoot)
     if (!Files.exists(workRoot.toPath(), LinkOption.NOFOLLOW_LINKS)) return emptyList()
     if (!workRoot.isDirectory || Files.isSymbolicLink(workRoot.toPath())) {
-        throw SkillRecoveryRequiredException("Skill 恢复目录不安全")
+        throw SkillRecoveryRequiredException("The Skill recovery directory is unsafe")
     }
     val operations = workRoot.listFiles()
         ?.filter { it.name.startsWith(OPERATION_PREFIX) }
         ?.sortedBy { it.name }
-        ?: throw SkillRecoveryRequiredException("无法读取 Skill 恢复目录")
+        ?: throw SkillRecoveryRequiredException("Unable to read the Skill recovery directory")
     val recovered = operations.mapNotNull { operation ->
         val journalFile = File(operation, JOURNAL_FILE_NAME)
         if (!Files.exists(journalFile.toPath(), LinkOption.NOFOLLOW_LINKS)) return@mapNotNull null
@@ -112,7 +112,7 @@ internal fun recoverPendingSkillOperations(
         .filterValues { it.size > 1 }
         .keys
     if (duplicateIds.isNotEmpty()) {
-        recoveryFailure("多个待恢复事务包含相同 Skill")
+        recoveryFailure("Multiple pending recovery transactions contain the same Skill")
     }
     return recovered
 }
@@ -126,10 +126,10 @@ private fun recoverOperation(
     try {
         validateOperationDirectory(skillsRoot, operation)
         if (Files.isSymbolicLink(journalFile.toPath()) || !journalFile.isFile) {
-            recoveryFailure("Skill 恢复日志不是普通文件")
+            recoveryFailure("The Skill recovery journal is not a regular file")
         }
         if (journalFile.length() !in 1..MAX_JOURNAL_BYTES) {
-            recoveryFailure("Skill 恢复日志大小无效")
+            recoveryFailure("The Skill recovery journal size is invalid")
         }
         val records = parseJournal(journalFile)
         val backupRoot = File(operation, BACKUP_DIRECTORY_NAME)
@@ -146,14 +146,14 @@ private fun recoverOperation(
                         record.id,
                         directoryMover,
                     )
-                    record.backupCompleted -> recoveryFailure("旧 Skill 备份缺失：${record.id}")
+                    record.backupCompleted -> recoveryFailure("Previous Skill backup is missing: ${record.id}")
                     !isSafeExistingTarget(skillsRoot, target) ->
-                        recoveryFailure("旧 Skill 目标与恢复日志不一致：${record.id}")
+                        recoveryFailure("Previous Skill target does not match the recovery journal: ${record.id}")
                 }
             } else {
-                if (backupExists) recoveryFailure("全新 Skill 不应存在旧备份：${record.id}")
+                if (backupExists) recoveryFailure("A new Skill should not have a previous backup: ${record.id}")
                 if (!deleteSkillPathWithoutFollowingLinks(skillsRoot, target)) {
-                    recoveryFailure("无法移除未完成安装的 Skill：${record.id}")
+                    recoveryFailure("Unable to remove the incompletely installed Skill: ${record.id}")
                 }
             }
         }
@@ -161,7 +161,7 @@ private fun recoverOperation(
     } catch (error: SkillRecoveryRequiredException) {
         throw error
     } catch (error: Exception) {
-        throw SkillRecoveryRequiredException("Skill 自动恢复失败", error)
+        throw SkillRecoveryRequiredException("Automatic Skill recovery failed", error)
     }
 }
 
@@ -186,7 +186,7 @@ internal fun createSkillRecoveryOperationDirectory(skillsRoot: File): File {
         val operation = File(workRoot, "$OPERATION_PREFIX${UUID.randomUUID()}")
         if (operation.mkdir()) return operation
     }
-    throw IOException("无法创建 Skill 安装事务")
+    throw IOException("Unable to create the Skill install transaction")
 }
 
 private fun restoreBackup(
@@ -200,75 +200,75 @@ private fun restoreBackup(
         Files.isSymbolicLink(backupRoot.toPath()) || !backupRoot.isDirectory ||
         !isStrictChild(operation, backupRoot)
     ) {
-        recoveryFailure("Skill 备份根目录不安全")
+        recoveryFailure("The Skill backup root directory is unsafe")
     }
     val backup = File(backupRoot, skillId)
     if (
         Files.isSymbolicLink(backup.toPath()) || !backup.isDirectory ||
         !isStrictChild(backupRoot, backup)
     ) {
-        recoveryFailure("旧 Skill 备份不安全：$skillId")
+        recoveryFailure("Previous Skill backup is unsafe: $skillId")
     }
     val recoveryRoot = File(operation, RECOVERY_DIRECTORY_NAME)
     if (!recoveryRoot.mkdirs() && !recoveryRoot.isDirectory) {
-        recoveryFailure("无法创建 Skill 恢复暂存目录")
+        recoveryFailure("Unable to create the Skill recovery staging directory")
     }
     if (Files.isSymbolicLink(recoveryRoot.toPath()) || !isStrictChild(operation, recoveryRoot)) {
-        recoveryFailure("Skill 恢复暂存目录不安全")
+        recoveryFailure("The Skill recovery staging directory is unsafe")
     }
     val staging = File(recoveryRoot, skillId)
     if (!deleteSkillPathWithoutFollowingLinks(operation, staging)) {
-        recoveryFailure("无法清理 Skill 恢复暂存目录")
+        recoveryFailure("Unable to clean the Skill recovery staging directory")
     }
     copyDirectoryWithoutFollowingLinks(backup, staging)
 
     val target = File(skillsRoot, skillId)
     if (!deleteSkillPathWithoutFollowingLinks(skillsRoot, target)) {
-        recoveryFailure("无法清理未完成提交的 Skill：$skillId")
+        recoveryFailure("Unable to clean the Skill whose commit did not finish: $skillId")
     }
     directoryMover.move(staging, target)
 }
 
 private fun copyDirectoryWithoutFollowingLinks(source: File, target: File) {
     if (Files.isSymbolicLink(source.toPath()) || !source.isDirectory) {
-        recoveryFailure("Skill 备份目录不安全")
+        recoveryFailure("The Skill backup directory is unsafe")
     }
-    if (!target.mkdir()) recoveryFailure("无法创建 Skill 恢复副本")
-    val children = source.listFiles() ?: recoveryFailure("无法读取 Skill 备份目录")
+    if (!target.mkdir()) recoveryFailure("Unable to create the Skill recovery copy")
+    val children = source.listFiles() ?: recoveryFailure("Unable to read the Skill backup directory")
     children.forEach { child ->
         if (Files.isSymbolicLink(child.toPath())) {
-            recoveryFailure("Skill 备份包含符号链接")
+            recoveryFailure("The Skill backup contains a symbolic link")
         }
         val destination = File(target, child.name)
         when {
             child.isDirectory -> copyDirectoryWithoutFollowingLinks(child, destination)
             child.isFile -> Files.copy(child.toPath(), destination.toPath())
-            else -> recoveryFailure("Skill 备份包含不支持的文件类型")
+            else -> recoveryFailure("The Skill backup contains an unsupported file type")
         }
     }
 }
 
 private fun parseJournal(journalFile: File): List<SkillRecoveryRecord> {
     val json = runCatching { JSONObject(journalFile.readText(Charsets.UTF_8)) }
-        .getOrElse { recoveryFailure("Skill 恢复日志格式无效") }
+        .getOrElse { recoveryFailure("The Skill recovery journal format is invalid") }
     if (json.optInt("version", -1) != JOURNAL_VERSION) {
-        recoveryFailure("Skill 恢复日志版本不受支持")
+        recoveryFailure("The Skill recovery journal version is unsupported")
     }
-    val entries = json.optJSONArray("skills") ?: recoveryFailure("Skill 恢复日志缺少 skills")
+    val entries = json.optJSONArray("skills") ?: recoveryFailure("The Skill recovery journal is missing skills")
     if (entries.length() !in 1..MAX_JOURNAL_SKILLS) {
-        recoveryFailure("Skill 恢复日志条目数无效")
+        recoveryFailure("The Skill recovery journal entry count is invalid")
     }
     val records = (0 until entries.length()).map { index ->
-        val entry = entries.optJSONObject(index) ?: recoveryFailure("Skill 恢复日志条目无效")
+        val entry = entries.optJSONObject(index) ?: recoveryFailure("A Skill recovery journal entry is invalid")
         val id = entry.optString("id")
         if (!entry.has("originalTargetExisted") || entry.opt("originalTargetExisted") !is Boolean) {
-            recoveryFailure("Skill 恢复日志缺少原目标状态")
+            recoveryFailure("The Skill recovery journal is missing the original target state")
         }
         if (!entry.has("backupCompleted") || entry.opt("backupCompleted") !is Boolean) {
-            recoveryFailure("Skill 恢复日志缺少备份状态")
+            recoveryFailure("The Skill recovery journal is missing backup state")
         }
         if (!entry.has("newTargetCommitted") || entry.opt("newTargetCommitted") !is Boolean) {
-            recoveryFailure("Skill 恢复日志缺少提交状态")
+            recoveryFailure("The Skill recovery journal is missing commit state")
         }
         SkillRecoveryRecord(
             id = id,
@@ -343,26 +343,26 @@ private fun validateOperationDirectory(skillsRoot: File, operationDirectory: Fil
         operationDirectory.parentFile?.canonicalFile != workRoot.canonicalFile ||
         !OPERATION_NAME_REGEX.matches(operationDirectory.name)
     ) {
-        recoveryFailure("Skill 操作目录不安全")
+        recoveryFailure("The Skill operation directory is unsafe")
     }
 }
 
 private fun validateRecords(records: List<SkillRecoveryRecord>) {
     if (records.map { it.id }.distinct().size != records.size) {
-        recoveryFailure("Skill 恢复日志包含重复 id")
+        recoveryFailure("The Skill recovery journal contains a duplicate id")
     }
     records.forEach { record ->
         if (record.id.length !in 1..64 || !SKILL_ID_REGEX.matches(record.id)) {
-            recoveryFailure("Skill 恢复日志包含非法 id")
+            recoveryFailure("The Skill recovery journal contains an illegal id")
         }
         if (!record.originalTargetExisted && record.backupCompleted) {
-            recoveryFailure("全新 Skill 的恢复日志包含非法备份状态")
+            recoveryFailure("The recovery journal for a new Skill contains an illegal backup state")
         }
         if (record.originalTargetExisted && record.newTargetCommitted && !record.backupCompleted) {
-            recoveryFailure("替换 Skill 的恢复日志状态不一致")
+            recoveryFailure("The recovery journal state for a replacement Skill is inconsistent")
         }
         val registry = record.registrySnapshot
-        if (registry.skillId != record.id) recoveryFailure("Skill 恢复日志 registry id 不一致")
+        if (registry.skillId != record.id) recoveryFailure("The Skill recovery journal registry id is inconsistent")
         if (registry.entryExisted) {
             if (
                 registry.source !in VALID_REGISTRY_SOURCES ||
@@ -370,12 +370,12 @@ private fun validateRecords(records: List<SkillRecoveryRecord>) {
                 (registry.source == USER_SKILL_SOURCE &&
                     registry.installState != INSTALL_STATE_INSTALLED_VALUE)
             ) {
-                recoveryFailure("Skill 恢复日志包含非法 registry 状态")
+                recoveryFailure("The Skill recovery journal contains an illegal registry state")
             }
         } else if (
             registry.enabled || registry.source.isNotEmpty() || registry.installState.isNotEmpty()
         ) {
-            recoveryFailure("不存在的 registry 快照包含额外状态")
+            recoveryFailure("A missing registry snapshot contains extra state")
         }
     }
 }
@@ -385,16 +385,16 @@ private fun parseRegistrySnapshot(
     skillId: String,
 ): SkillRegistryRecoverySnapshot {
     val registry = entry.optJSONObject("registry")
-        ?: recoveryFailure("Skill 恢复日志缺少 registry 快照")
+        ?: recoveryFailure("The Skill recovery journal is missing the registry snapshot")
     val booleanKeys = listOf("entryExisted", "enabled")
     if (booleanKeys.any { key -> !registry.has(key) || registry.opt(key) !is Boolean }) {
-        recoveryFailure("Skill 恢复日志 registry 快照无效")
+        recoveryFailure("The Skill recovery journal registry snapshot is invalid")
     }
     if (!registry.has("source") || registry.opt("source") !is String) {
-        recoveryFailure("Skill 恢复日志 registry source 无效")
+        recoveryFailure("The Skill recovery journal registry source is invalid")
     }
     if (!registry.has("installState") || registry.opt("installState") !is String) {
-        recoveryFailure("Skill 恢复日志 registry installState 无效")
+        recoveryFailure("The Skill recovery journal registry installState is invalid")
     }
     return SkillRegistryRecoverySnapshot(
         skillId = skillId,
@@ -415,7 +415,7 @@ private fun isStrictChild(root: File, target: File): Boolean {
 }
 
 internal fun skillInstallerWorkRoot(skillsRoot: File): File = File(
-    requireNotNull(skillsRoot.canonicalFile.parentFile) { "Skills 目录必须有父目录" },
+    requireNotNull(skillsRoot.canonicalFile.parentFile) { "The Skills directory must have a parent directory" },
     ".eta-skill-installer",
 )
 

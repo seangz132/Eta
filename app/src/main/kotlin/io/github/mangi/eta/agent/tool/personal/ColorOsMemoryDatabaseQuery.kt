@@ -30,7 +30,7 @@ internal object ColorOsMemoryDatabaseQuery {
             toolName = "search_personal_orders",
         )
         ColorOsMemoryBridgeProtocol.OPERATION_PLACES -> searchPlaces(database, args)
-        else -> error("COLOROS_MEMORY_OPERATION_UNSUPPORTED", "不支持的 ColorOS 系统记忆查询")
+        else -> error("COLOROS_MEMORY_OPERATION_UNSUPPORTED", "Unsupported ColorOS system memory query")
     }
 
     private fun searchMemories(
@@ -41,7 +41,7 @@ internal object ColorOsMemoryDatabaseQuery {
     ): String {
         val memoryColumns = database.tableColumns(MEMORIES_TABLE)
         if (memoryColumns.isEmpty() || "memory_id" !in memoryColumns) {
-            return error("COLOROS_MEMORY_SCHEMA_UNSUPPORTED", "当前系统记忆数据库结构暂不受支持")
+            return error("COLOROS_MEMORY_SCHEMA_UNSUPPORTED", "The current system memory database schema is not supported")
         }
         val projection = CORE_COLUMNS.filter(memoryColumns::contains)
         val keyword = args.optString("query").trim()
@@ -77,7 +77,7 @@ internal object ColorOsMemoryDatabaseQuery {
                 }
             }
             if (orderPredicates.isEmpty()) {
-                return error("COLOROS_ORDER_SCHEMA_UNSUPPORTED", "当前系统记忆没有可用的订单字段")
+                return error("COLOROS_ORDER_SCHEMA_UNSUPPORTED", "The current system memory has no usable order fields")
             }
             selectionParts += orderPredicates.joinToString(" OR ", prefix = "(", postfix = ")")
         }
@@ -157,7 +157,7 @@ internal object ColorOsMemoryDatabaseQuery {
     private fun searchPlaces(database: ColorOsMemoryReadDatabase, args: JSONObject): String {
         val columns = database.tableColumns("memory_address")
         if ("memory_id" !in columns) {
-            return error("COLOROS_PLACE_SCHEMA_UNSUPPORTED", "当前系统记忆没有可用的地点字段")
+            return error("COLOROS_PLACE_SCHEMA_UNSUPPORTED", "The current system memory has no usable place fields")
         }
         val projection = PLACE_COLUMNS.filter(columns::contains)
         val keyword = args.optString("query").trim()
@@ -324,6 +324,8 @@ internal object ColorOsMemoryDatabaseQuery {
     )
     private val ORDER_KEYWORDS = listOf(
         "订单", "外卖", "取餐", "配送", "骑手", "快递", "车票", "机票", "酒店", "电影票",
+        "order", "takeout", "delivery", "pickup", "courier", "rider", "parcel", "package",
+        "shipping", "ticket", "flight", "hotel", "movie ticket",
     )
     private val ORDER_PACKAGES = listOf(
         "com.sankuai.meituan", "me.ele", "com.ss.android.ugc.lifeservices",

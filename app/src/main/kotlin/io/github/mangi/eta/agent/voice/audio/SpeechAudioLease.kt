@@ -59,7 +59,7 @@ internal class SpeechAudioLease(
         if (!focused) {
             throw SpeechFailure(
                 SpeechErrorCode.AUDIO,
-                AppStrings.get(R.string.voice_i18n_audio_focus_unavailable, "当前无法获得音频焦点，请稍后重试"),
+                AppStrings.get(R.string.voice_i18n_audio_focus_unavailable, "Unable to acquire audio focus right now. Please try again later."),
             )
         }
     }

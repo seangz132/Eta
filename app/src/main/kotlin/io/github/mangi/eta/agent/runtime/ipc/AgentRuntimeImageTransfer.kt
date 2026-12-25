@@ -62,9 +62,7 @@ internal object AgentRuntimeImageTransfer {
     ): PreparedImages {
         if (images.size > MAX_IMAGE_COUNT) {
             throw ImageTransferException(
-                AppStrings.get(
-                    R.string.runtime_err_image_max_count,
-                    "一次最多支持 %1\$d 张图片",
+                AppStrings.get(R.string.runtime_err_image_max_count, "Up to %1\$d images are supported at once",
                     MAX_IMAGE_COUNT,
                 ),
             )
@@ -73,7 +71,7 @@ internal object AgentRuntimeImageTransfer {
         val cacheDirectory = File(context.cacheDir, CACHE_DIRECTORY)
         if (!cacheDirectory.isDirectory && !cacheDirectory.mkdirs()) {
             throw ImageTransferException(
-                AppStrings.get(R.string.runtime_err_image_cache_create, "无法创建图片传输缓存"),
+                AppStrings.get(R.string.runtime_err_image_cache_create, "Unable to create image transfer cache"),
             )
         }
         cleanupStaleFiles(cacheDirectory)
@@ -85,7 +83,7 @@ internal object AgentRuntimeImageTransfer {
                 if (image.reference.isRemoteUrl()) {
                     if (image.reference.length > MAX_REMOTE_URL_CHARS) {
                         throw ImageTransferException(
-                            AppStrings.get(R.string.runtime_err_image_remote_url_long, "远程图片链接过长"),
+                            AppStrings.get(R.string.runtime_err_image_remote_url_long, "Remote image URL is too long"),
                         )
                     }
                     wireImages += image.toWireImage(remoteUrl = image.reference)
@@ -97,9 +95,7 @@ internal object AgentRuntimeImageTransfer {
                 if (image.preserveOriginal && directSize > MAX_SCREEN_IMAGE_BYTES) {
                     directDescriptor?.close()
                     throw ImageTransferException(
-                        AppStrings.get(
-                            R.string.runtime_err_image_single_too_large,
-                            "单张图片不能超过 %1\$d MiB",
+                        AppStrings.get(R.string.runtime_err_image_single_too_large, "A single image cannot exceed %1\$d MiB",
                             MAX_SCREEN_IMAGE_BYTES / 1024 / 1024,
                         ),
                     )
@@ -132,15 +128,13 @@ internal object AgentRuntimeImageTransfer {
                 if (imageBytes <= 0L) {
                     descriptor.close()
                     throw ImageTransferException(
-                        AppStrings.get(R.string.runtime_err_image_empty, "图片内容为空"),
+                        AppStrings.get(R.string.runtime_err_image_empty, "Image content is empty"),
                     )
                 }
                 if (image.preserveOriginal && imageBytes > MAX_SCREEN_IMAGE_BYTES) {
                     descriptor.close()
                     throw ImageTransferException(
-                        AppStrings.get(
-                            R.string.runtime_err_image_single_too_large,
-                            "单张图片不能超过 %1\$d MiB",
+                        AppStrings.get(R.string.runtime_err_image_single_too_large, "A single image cannot exceed %1\$d MiB",
                             MAX_SCREEN_IMAGE_BYTES / 1024 / 1024,
                         ),
                     )
@@ -155,7 +149,7 @@ internal object AgentRuntimeImageTransfer {
             PreparedImages(wireImages, files).close()
             if (throwable is ImageTransferException) throw throwable
             throw ImageTransferException(
-                AppStrings.get(R.string.runtime_err_image_read_outgoing, "无法读取待发送图片"),
+                AppStrings.get(R.string.runtime_err_image_read_outgoing, "Unable to read the image to send"),
                 throwable,
             )
         }
@@ -167,9 +161,7 @@ internal object AgentRuntimeImageTransfer {
     ): AgentRuntimeWire.RunRequest = incoming.use { request ->
         if (request.images.size > MAX_IMAGE_COUNT) {
             throw ImageTransferException(
-                AppStrings.get(
-                    R.string.runtime_err_image_max_count,
-                    "一次最多支持 %1\$d 张图片",
+                AppStrings.get(R.string.runtime_err_image_max_count, "Up to %1\$d images are supported at once",
                     MAX_IMAGE_COUNT,
                 ),
             )
@@ -183,18 +175,14 @@ internal object AgentRuntimeImageTransfer {
                 val statSize = descriptor.statSize
                 if (statSize <= 0L) {
                     throw ImageTransferException(
-                        AppStrings.get(
-                            R.string.runtime_err_image_fd_invalid_size,
-                            "图片文件描述符无有效大小",
+                        AppStrings.get(R.string.runtime_err_image_fd_invalid_size, "Image file descriptor has no valid size",
                         ),
                     )
                 }
                 val materialized = if (image.preserveOriginal) {
                     if (statSize > MAX_SCREEN_IMAGE_BYTES) {
                         throw ImageTransferException(
-                            AppStrings.get(
-                                R.string.runtime_err_image_single_too_large,
-                                "单张图片不能超过 %1\$d MiB",
+                            AppStrings.get(R.string.runtime_err_image_single_too_large, "A single image cannot exceed %1\$d MiB",
                                 MAX_SCREEN_IMAGE_BYTES / 1024 / 1024,
                             ),
                         )
@@ -204,7 +192,7 @@ internal object AgentRuntimeImageTransfer {
                     }
                     if (bytes.size.toLong() != statSize) {
                         throw ImageTransferException(
-                            AppStrings.get(R.string.runtime_err_image_incomplete, "图片传输不完整"),
+                            AppStrings.get(R.string.runtime_err_image_incomplete, "Image transfer was incomplete"),
                         )
                     }
                     AgentImageCodec.fromScreenBytes(bytes, image.source, image.mimeType)
@@ -220,9 +208,7 @@ internal object AgentRuntimeImageTransfer {
                 totalMaterializedBytes += materialized.bytes
                 if (totalMaterializedBytes > MAX_TOTAL_MATERIALIZED_IMAGE_BYTES) {
                     throw ImageTransferException(
-                        AppStrings.get(
-                            R.string.runtime_err_image_total_too_large,
-                            "图片总大小不能超过 %1\$d MiB",
+                        AppStrings.get(R.string.runtime_err_image_total_too_large, "Total image size cannot exceed %1\$d MiB",
                             MAX_TOTAL_MATERIALIZED_IMAGE_BYTES / 1024 / 1024,
                         ),
                     )
@@ -241,7 +227,7 @@ internal object AgentRuntimeImageTransfer {
             if (reference.isRemoteUrl()) {
                 if (reference.length > MAX_REMOTE_URL_CHARS) {
                     throw ImageTransferException(
-                        AppStrings.get(R.string.runtime_err_image_remote_url_long, "远程图片链接过长"),
+                        AppStrings.get(R.string.runtime_err_image_remote_url_long, "Remote image URL is too long"),
                     )
                 }
                 return@mapIndexed AgentModelClient.ModelImage(
@@ -256,7 +242,7 @@ internal object AgentRuntimeImageTransfer {
             }
             if (reference.length > MAX_ENCODED_IMAGE_CHARS) {
                 throw ImageTransferException(
-                    AppStrings.get(R.string.runtime_err_image_inline_too_large, "内联图片数据过大"),
+                    AppStrings.get(R.string.runtime_err_image_inline_too_large, "Inline image data is too large"),
                 )
             }
             val materialized = AgentImageCodec.fromReference(
@@ -266,14 +252,12 @@ internal object AgentRuntimeImageTransfer {
                 preserveOriginal = image.preserveOriginal,
                 budget = budget,
             ) ?: throw ImageTransferException(
-                AppStrings.get(R.string.runtime_err_image_legacy_unreadable, "无法读取旧协议中的图片"),
+                AppStrings.get(R.string.runtime_err_image_legacy_unreadable, "Unable to read image from legacy protocol"),
             )
             totalMaterializedBytes += materialized.bytes
             if (totalMaterializedBytes > MAX_TOTAL_MATERIALIZED_IMAGE_BYTES) {
                 throw ImageTransferException(
-                    AppStrings.get(
-                        R.string.runtime_err_image_total_too_large,
-                        "图片总大小不能超过 %1\$d MiB",
+                    AppStrings.get(R.string.runtime_err_image_total_too_large, "Total image size cannot exceed %1\$d MiB",
                         MAX_TOTAL_MATERIALIZED_IMAGE_BYTES / 1024 / 1024,
                     ),
                 )
@@ -298,14 +282,14 @@ internal object AgentRuntimeImageTransfer {
             val actualSize = runCatching { fis.channel.size() }.getOrDefault(-1L)
             if (actualSize >= 0L && actualSize != expectedSize) {
                 throw ImageTransferException(
-                    AppStrings.get(R.string.runtime_err_image_incomplete, "图片传输不完整"),
+                    AppStrings.get(R.string.runtime_err_image_incomplete, "Image transfer was incomplete"),
                 )
             }
             return@use runCatching {
                 AgentImageCodec.fromAttachmentDescriptor(fis, source, mimeHint, budget)
             }.getOrElse { throwable ->
                 throw ImageTransferException(
-                    AppStrings.get(R.string.runtime_err_read_image_failed, "Agent Runtime 无法读取图片"),
+                    AppStrings.get(R.string.runtime_err_read_image_failed, "Agent Runtime could not read the image"),
                     throwable,
                 )
             }
@@ -323,22 +307,20 @@ internal object AgentRuntimeImageTransfer {
             }
             if (copied != expectedSize) {
                 throw ImageTransferException(
-                    AppStrings.get(R.string.runtime_err_image_incomplete, "图片传输不完整"),
+                    AppStrings.get(R.string.runtime_err_image_incomplete, "Image transfer was incomplete"),
                 )
             }
             runCatching {
                 AgentImageCodec.fromAttachmentFile(tempFile, source, mimeHint, budget)
             }.getOrElse { throwable ->
                 throw ImageTransferException(
-                    AppStrings.get(R.string.runtime_err_read_image_failed, "Agent Runtime 无法读取图片"),
+                    AppStrings.get(R.string.runtime_err_read_image_failed, "Agent Runtime could not read the image"),
                     throwable,
                 )
             }
         } catch (storage: BoundedFileCopy.InsufficientStorageException) {
             throw ImageTransferException(
-                AppStrings.get(
-                    R.string.capability_import_insufficient_storage,
-                    "设备可用存储空间不足，无法导入该文件",
+                AppStrings.get(R.string.capability_import_insufficient_storage, "Not enough available storage space to import this file",
                 ),
                 storage,
             )
@@ -376,14 +358,14 @@ internal object AgentRuntimeImageTransfer {
             Uri.parse(reference).scheme in setOf("content", "file") ->
                 context.contentResolver.openInputStream(Uri.parse(reference))
                     ?: throw ImageTransferException(
-                        AppStrings.get(R.string.runtime_err_image_open_local, "无法打开本地图片"),
+                        AppStrings.get(R.string.runtime_err_image_open_local, "Unable to open local image"),
                     )
 
             else -> {
                 val file = File(reference)
                 if (!file.isFile) {
                     throw ImageTransferException(
-                        AppStrings.get(R.string.runtime_err_image_ref_unreadable, "图片引用不可读"),
+                        AppStrings.get(R.string.runtime_err_image_ref_unreadable, "Image reference is unreadable"),
                     )
                 }
                 file.inputStream()
@@ -405,9 +387,7 @@ internal object AgentRuntimeImageTransfer {
             }
         } catch (storage: BoundedFileCopy.InsufficientStorageException) {
             throw ImageTransferException(
-                AppStrings.get(
-                    R.string.capability_import_insufficient_storage,
-                    "设备可用存储空间不足，无法导入该文件",
+                AppStrings.get(R.string.capability_import_insufficient_storage, "Not enough available storage space to import this file",
                 ),
                 storage,
             )
@@ -440,13 +420,13 @@ internal object AgentRuntimeImageTransfer {
         val separator = indexOf(',')
         if (separator <= 0 || !substring(0, separator).endsWith(";base64", ignoreCase = true)) {
             throw ImageTransferException(
-                AppStrings.get(R.string.runtime_err_image_inline_unsupported, "不支持的内联图片格式"),
+                AppStrings.get(R.string.runtime_err_image_inline_unsupported, "Unsupported inline image format"),
             )
         }
         val encoded = substring(separator + 1)
         if (encoded.length > MAX_ENCODED_IMAGE_CHARS) {
             throw ImageTransferException(
-                AppStrings.get(R.string.runtime_err_image_inline_too_large, "内联图片数据过大"),
+                AppStrings.get(R.string.runtime_err_image_inline_too_large, "Inline image data is too large"),
             )
         }
         return Base64InputStream(
@@ -467,9 +447,7 @@ internal object AgentRuntimeImageTransfer {
             total += read
             if (total > maxBytes) {
                 throw ImageTransferException(
-                    AppStrings.get(
-                        R.string.runtime_err_image_single_too_large,
-                        "单张图片不能超过 %1\$d MiB",
+                    AppStrings.get(R.string.runtime_err_image_single_too_large, "A single image cannot exceed %1\$d MiB",
                         maxBytes / 1024 / 1024,
                     ),
                 )
@@ -488,9 +466,7 @@ internal object AgentRuntimeImageTransfer {
             total += read
             if (total > maxBytes) {
                 throw ImageTransferException(
-                    AppStrings.get(
-                        R.string.runtime_err_image_single_too_large,
-                        "单张图片不能超过 %1\$d MiB",
+                    AppStrings.get(R.string.runtime_err_image_single_too_large, "A single image cannot exceed %1\$d MiB",
                         maxBytes / 1024 / 1024,
                     ),
                 )

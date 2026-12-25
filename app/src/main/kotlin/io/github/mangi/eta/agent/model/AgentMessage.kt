@@ -194,7 +194,7 @@ internal sealed interface AgentMessage {
                 add(AgentUserContentPart.Text(text))
                 images.forEach { image ->
                     require(isProviderImageReference(image.reference)) {
-                        "模型图片尚未在 Agent Runtime 中物化"
+                        "The model image has not been materialized in Agent Runtime yet"
                     }
                     add(
                         AgentUserContentPart.Image(

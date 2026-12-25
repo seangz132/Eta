@@ -315,7 +315,7 @@ internal object AppFunctionNativeBridge {
                     .build()
             } catch (e: IllegalArgumentException) {
                 return NativeExecuteOutcome.InvalidArgument(
-                    AppFunctionMetadataParser.sanitizeErrorMessage(e.message ?: "参数类型与函数声明不匹配"),
+                    AppFunctionMetadataParser.sanitizeErrorMessage(e.message ?: "Argument types do not match the function declaration"),
                 )
             } catch (e: Throwable) {
                 return NativeExecuteOutcome.Unavailable(e.javaClass.simpleName)
@@ -362,7 +362,7 @@ internal object AppFunctionNativeBridge {
                         functionId = functionId,
                         source = "native",
                         errorCode = "APP_FUNCTION_CANCELLED",
-                        errorMessage = "AppFunction 执行已取消",
+                        errorMessage = "AppFunction execution cancelled",
                     ),
                 )
             }
@@ -374,7 +374,7 @@ internal object AppFunctionNativeBridge {
                         functionId = functionId,
                         source = "native",
                         errorCode = "APP_FUNCTION_CANCELLED",
-                        errorMessage = "AppFunction 执行已取消",
+                        errorMessage = "AppFunction execution cancelled",
                     ),
                 )
             }
@@ -387,7 +387,7 @@ internal object AppFunctionNativeBridge {
                         functionId = functionId,
                         source = "native",
                         errorCode = "APP_FUNCTION_TIMEOUT",
-                        errorMessage = "AppFunction 执行超时",
+                        errorMessage = "AppFunction execution timed out",
                     ),
                 )
             }
@@ -402,7 +402,7 @@ internal object AppFunctionNativeBridge {
                         source = "native",
                         errorCode = code,
                         errorMessage = AppFunctionMetadataParser.sanitizeErrorMessage(
-                            rawMsg.ifBlank { "AppFunction 执行失败" },
+                            rawMsg.ifBlank { "AppFunction execution failed" },
                         ),
                     ),
                 )
@@ -415,7 +415,7 @@ internal object AppFunctionNativeBridge {
                         functionId = functionId,
                         source = "native",
                         errorCode = "APP_FUNCTION_ERROR",
-                        errorMessage = "未收到 AppFunction 执行响应",
+                        errorMessage = "No AppFunction execution response was received",
                     ),
                 )
             val normalized = runCatching {
@@ -438,7 +438,7 @@ internal object AppFunctionNativeBridge {
                         functionId = functionId,
                         source = "native",
                         errorCode = "APP_FUNCTION_RESPONSE_DECODE_ERROR",
-                        errorMessage = "AppFunction 已执行，但返回结果解析失败",
+                        errorMessage = "The AppFunction ran, but the returned result could not be parsed",
                     ),
                 )
             }
@@ -502,7 +502,7 @@ internal object AppFunctionNativeBridge {
         val keys = json.keys()
         while (keys.hasNext()) {
             val key = keys.next()
-            if (key.isBlank()) throw IllegalArgumentException("参数键名不能为空")
+            if (key.isBlank()) throw IllegalArgumentException("Argument key cannot be empty")
             val value = json.opt(key)
             if (value == null || value === JSONObject.NULL) continue
             val expectedType = paramTypes[key]?.resolve(dataTypes)
@@ -522,7 +522,7 @@ internal object AppFunctionNativeBridge {
         when (expectedType?.typeCode) {
             AppFunctionDataType.TYPE_BOOLEAN -> {
                 val boolVal = (value as? Boolean) ?: value.toString().toBooleanStrictOrNull()
-                    ?: throw IllegalArgumentException("参数 $key 需要布尔值")
+                    ?: throw IllegalArgumentException("Argument $key must be a boolean")
                 builder.setPropertyBoolean(key, boolVal)
             }
             AppFunctionDataType.TYPE_INT, AppFunctionDataType.TYPE_LONG -> {
@@ -531,23 +531,23 @@ internal object AppFunctionNativeBridge {
                     is Long -> value
                     is Number -> value.toLong()
                     else -> value.toString().toLongOrNull()
-                } ?: throw IllegalArgumentException("参数 $key 需要整数")
+                } ?: throw IllegalArgumentException("Argument $key must be an integer")
                 builder.setPropertyLong(key, longVal)
             }
             AppFunctionDataType.TYPE_FLOAT, AppFunctionDataType.TYPE_DOUBLE -> {
                 val doubleVal = (value as? Number)?.toDouble() ?: value.toString().toDoubleOrNull()
-                    ?: throw IllegalArgumentException("参数 $key 需要数值")
-                if (!doubleVal.isFinite()) throw IllegalArgumentException("参数 $key 数值无效")
+                    ?: throw IllegalArgumentException("Argument $key must be a number")
+                if (!doubleVal.isFinite()) throw IllegalArgumentException("Argument $key has an invalid number")
                 builder.setPropertyDouble(key, doubleVal)
             }
             AppFunctionDataType.TYPE_STRING -> builder.setPropertyString(key, value.toString())
             AppFunctionDataType.TYPE_BYTES -> {
                 val bytes = runCatching { Base64.decode(value.toString(), Base64.DEFAULT) }.getOrNull()
-                    ?: throw IllegalArgumentException("参数 $key 需要合法 Base64 字符串")
+                    ?: throw IllegalArgumentException("Argument $key must be a valid Base64 string")
                 builder.setPropertyBytes(key, bytes)
             }
             AppFunctionDataType.TYPE_OBJECT, AppFunctionDataType.TYPE_ALL_OF, AppFunctionDataType.TYPE_ONE_OF -> {
-                if (value !is JSONObject) throw IllegalArgumentException("参数 $key 需要 JSON 对象")
+                if (value !is JSONObject) throw IllegalArgumentException("Argument $key must be a JSON object")
                 val nestedProps = expectedType.flattenedProperties(dataTypes)
                 val nestedSchema = expectedType.objectQualifiedName
                 builder.setPropertyDocument(
@@ -556,7 +556,7 @@ internal object AppFunctionNativeBridge {
                 )
             }
             AppFunctionDataType.TYPE_ARRAY -> {
-                if (value !is JSONArray) throw IllegalArgumentException("参数 $key 需要 JSON 数组")
+                if (value !is JSONArray) throw IllegalArgumentException("Argument $key must be a JSON array")
                 writeArrayProperty(builder, key, value, expectedType.itemType?.resolve(dataTypes), dataTypes, depth)
             }
             else -> writeInferredProperty(builder, key, value, dataTypes, depth)
@@ -586,21 +586,21 @@ internal object AppFunctionNativeBridge {
         when (itemType?.typeCode) {
             AppFunctionDataType.TYPE_BOOLEAN -> {
                 val items = BooleanArray(array.length()) { i ->
-                    (array.opt(i) as? Boolean) ?: throw IllegalArgumentException("参数 $key[$i] 需要布尔值")
+                    (array.opt(i) as? Boolean) ?: throw IllegalArgumentException("Argument $key[$i] must be a boolean")
                 }
                 builder.setPropertyBoolean(key, *items)
             }
             AppFunctionDataType.TYPE_INT, AppFunctionDataType.TYPE_LONG -> {
                 val items = LongArray(array.length()) { i ->
-                    (array.opt(i) as? Number)?.toLong() ?: throw IllegalArgumentException("参数 $key[$i] 需要整数")
+                    (array.opt(i) as? Number)?.toLong() ?: throw IllegalArgumentException("Argument $key[$i] must be an integer")
                 }
                 builder.setPropertyLong(key, *items)
             }
             AppFunctionDataType.TYPE_FLOAT, AppFunctionDataType.TYPE_DOUBLE -> {
                 val items = DoubleArray(array.length()) { i ->
                     val d = (array.opt(i) as? Number)?.toDouble()
-                        ?: throw IllegalArgumentException("参数 $key[$i] 需要数值")
-                    if (!d.isFinite()) throw IllegalArgumentException("参数 $key[$i] 数值无效")
+                        ?: throw IllegalArgumentException("Argument $key[$i] must be a number")
+                    if (!d.isFinite()) throw IllegalArgumentException("Argument $key[$i] has an invalid number")
                     d
                 }
                 builder.setPropertyDouble(key, *items)
@@ -608,7 +608,7 @@ internal object AppFunctionNativeBridge {
             AppFunctionDataType.TYPE_BYTES -> {
                 val items = Array(array.length()) { i ->
                     runCatching { Base64.decode(array.optString(i), Base64.DEFAULT) }.getOrNull()
-                        ?: throw IllegalArgumentException("参数 $key[$i] 需要合法 Base64")
+                        ?: throw IllegalArgumentException("Argument $key[$i] must be valid Base64")
                 }
                 builder.setPropertyBytes(key, *items)
             }
@@ -616,7 +616,7 @@ internal object AppFunctionNativeBridge {
                 val nestedProps = itemType.flattenedProperties(dataTypes)
                 val nestedSchema = itemType.objectQualifiedName
                 val docs = Array(array.length()) { i ->
-                    val obj = array.optJSONObject(i) ?: throw IllegalArgumentException("参数 $key[$i] 需要 JSON 对象")
+                    val obj = array.optJSONObject(i) ?: throw IllegalArgumentException("Argument $key[$i] must be a JSON object")
                     jsonObjectToGenericDocument(obj, nestedProps, dataTypes, nestedSchema, depth + 1)
                 }
                 builder.setPropertyDocument(key, *docs)
@@ -624,7 +624,7 @@ internal object AppFunctionNativeBridge {
             AppFunctionDataType.TYPE_STRING -> {
                 val items = Array(array.length()) { i ->
                     val v = array.opt(i)
-                    if (v == null || v === JSONObject.NULL) throw IllegalArgumentException("参数 $key[$i] 不能为 null")
+                    if (v == null || v === JSONObject.NULL) throw IllegalArgumentException("Argument $key[$i] cannot be null")
                     v.toString()
                 }
                 builder.setPropertyString(key, *items)

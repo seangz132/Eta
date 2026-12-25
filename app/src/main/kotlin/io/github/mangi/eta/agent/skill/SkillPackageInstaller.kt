@@ -39,9 +39,7 @@ class SkillPackageInstaller internal constructor(
     private val canonicalSkillsRoot = skillsRoot.canonicalFile
     private val workRoot = File(
         requireNotNull(canonicalSkillsRoot.parentFile) {
-            AppStrings.get(
-                R.string.skill_i18n_skills_dir_parent_required,
-                "Skills 目录必须有父目录",
+            AppStrings.get(R.string.skill_i18n_skills_dir_parent_required, "The Skills directory must have a parent directory",
             )
         },
         ".eta-skill-installer",
@@ -58,16 +56,12 @@ class SkillPackageInstaller internal constructor(
         when {
             candidates.isEmpty() -> fail(
                 SkillInstallErrorCode.NO_SKILL_FOUND,
-                AppStrings.get(
-                    R.string.skill_i18n_zip_missing_skill_md,
-                    "ZIP 中没有找到 SKILL.md",
+                AppStrings.get(R.string.skill_i18n_zip_missing_skill_md, "SKILL.md was not found in the ZIP archive",
                 ),
             )
             candidates.size > 1 -> fail(
                 SkillInstallErrorCode.MULTIPLE_SKILLS_FOUND,
-                AppStrings.get(
-                    R.string.skill_i18n_local_zip_multiple_skills,
-                    "本地 ZIP 必须只包含一个 Skill，当前发现 %1\$d 个",
+                AppStrings.get(R.string.skill_i18n_local_zip_multiple_skills, "A local ZIP must contain only one Skill (found %1\$d)",
                     candidates.size,
                 ),
             )
@@ -78,45 +72,35 @@ class SkillPackageInstaller internal constructor(
             if (expectedId.isBlank()) {
                 fail(
                     SkillInstallErrorCode.INVALID_SELECTION,
-                    AppStrings.get(
-                        R.string.skill_i18n_replace_requires_confirmed_id,
-                        "替换用户 Skill 时必须指定已确认的 Skill id",
+                    AppStrings.get(R.string.skill_i18n_replace_requires_confirmed_id, "A confirmed Skill ID is required when replacing a user Skill",
                     ),
                 )
             }
             if (candidates.single().id != expectedId) {
                 fail(
                     SkillInstallErrorCode.INVALID_SELECTION,
-                    AppStrings.get(
-                        R.string.skill_i18n_reread_zip_skill_mismatch,
-                        "重新读取的 ZIP 与已确认替换的 Skill 不一致",
+                    AppStrings.get(R.string.skill_i18n_reread_zip_skill_mismatch, "The re-read ZIP does not match the Skill confirmed for replacement",
                     ),
                 )
             }
             if (!SHA_256_REGEX.matches(expectedDigest)) {
                 fail(
                     SkillInstallErrorCode.INVALID_SELECTION,
-                    AppStrings.get(
-                        R.string.skill_i18n_replace_requires_sha256,
-                        "替换用户 Skill 时必须提供有效的小写 SHA-256",
+                    AppStrings.get(R.string.skill_i18n_replace_requires_sha256, "A valid lowercase SHA-256 digest is required when replacing a user Skill",
                     ),
                 )
             }
             if (operation.archiveSha256 != expectedDigest) {
                 fail(
                     SkillInstallErrorCode.INVALID_SELECTION,
-                    AppStrings.get(
-                        R.string.skill_i18n_reread_zip_content_mismatch,
-                        "重新读取的 ZIP 内容与已确认归档不一致",
+                    AppStrings.get(R.string.skill_i18n_reread_zip_content_mismatch, "The re-read ZIP contents do not match the confirmed archive",
                     ),
                 )
             }
         } else if (expectedReplacementId != null || expectedArchiveSha256 != null) {
             fail(
                 SkillInstallErrorCode.INVALID_SELECTION,
-                AppStrings.get(
-                    R.string.skill_i18n_replace_identity_only_when_replacing,
-                    "仅替换现有用户 Skill 时可指定替换身份与归档摘要",
+                AppStrings.get(R.string.skill_i18n_replace_identity_only_when_replacing, "Replacement identity and archive digest may only be specified when replacing an existing user Skill",
                 ),
             )
         }
@@ -139,9 +123,7 @@ class SkillPackageInstaller internal constructor(
         if (candidates.isEmpty()) {
             fail(
                 SkillInstallErrorCode.NO_SKILL_FOUND,
-                AppStrings.get(
-                    R.string.skill_i18n_repo_zip_missing_skill_md,
-                    "仓库 ZIP 中没有找到 SKILL.md",
+                AppStrings.get(R.string.skill_i18n_repo_zip_missing_skill_md, "SKILL.md was not found in the repository ZIP archive",
                 ),
             )
         }
@@ -162,9 +144,7 @@ class SkillPackageInstaller internal constructor(
             if (selectedPathsSnapshot.isEmpty()) {
                 fail(
                     SkillInstallErrorCode.INVALID_SELECTION,
-                    AppStrings.get(
-                        R.string.skill_i18n_select_at_least_one_path,
-                        "至少选择一个 Skill 路径",
+                    AppStrings.get(R.string.skill_i18n_select_at_least_one_path, "Select at least one Skill path",
                     ),
                 )
             }
@@ -173,9 +153,7 @@ class SkillPackageInstaller internal constructor(
             if (allCandidates.isEmpty()) {
                 fail(
                     SkillInstallErrorCode.NO_SKILL_FOUND,
-                    AppStrings.get(
-                        R.string.skill_i18n_repo_zip_missing_skill_md,
-                        "仓库 ZIP 中没有找到 SKILL.md",
+                    AppStrings.get(R.string.skill_i18n_repo_zip_missing_skill_md, "SKILL.md was not found in the repository ZIP archive",
                     ),
                 )
             }
@@ -184,9 +162,7 @@ class SkillPackageInstaller internal constructor(
             if (normalizedSelections.distinct().size != normalizedSelections.size) {
                 fail(
                     SkillInstallErrorCode.INVALID_SELECTION,
-                    AppStrings.get(
-                        R.string.skill_i18n_duplicate_selected_paths,
-                        "选择中包含重复的 Skill 路径",
+                    AppStrings.get(R.string.skill_i18n_duplicate_selected_paths, "Selection contains duplicate Skill paths",
                     ),
                 )
             }
@@ -194,9 +170,7 @@ class SkillPackageInstaller internal constructor(
                 candidatesByPath[relativePath]
                     ?: fail(
                         SkillInstallErrorCode.INVALID_SELECTION,
-                        AppStrings.get(
-                            R.string.skill_i18n_invalid_selected_skill_root,
-                            "所选路径不是有效的 Skill 根目录：%1\$s",
+                        AppStrings.get(R.string.skill_i18n_invalid_selected_skill_root, "Selected path is not a valid Skill root directory: %1\$s",
                             relativePath,
                         ),
                     )
@@ -207,18 +181,14 @@ class SkillPackageInstaller internal constructor(
                 if (expectedIdsSnapshot.isEmpty() || selectedIds != expectedIdsSnapshot) {
                     fail(
                         SkillInstallErrorCode.INVALID_SELECTION,
-                        AppStrings.get(
-                            R.string.skill_i18n_reread_repo_skills_mismatch,
-                            "重新读取的仓库 Skill 与已确认替换的 Skill 集合不一致",
+                        AppStrings.get(R.string.skill_i18n_reread_repo_skills_mismatch, "The re-read repository Skills do not match the set confirmed for replacement",
                         ),
                     )
                 }
             } else if (expectedIdsSnapshot.isNotEmpty()) {
                 fail(
                     SkillInstallErrorCode.INVALID_SELECTION,
-                    AppStrings.get(
-                        R.string.skill_i18n_expected_replacement_ids_only_when_replacing,
-                        "仅替换现有用户 Skill 时可指定 expectedReplacementIds",
+                    AppStrings.get(R.string.skill_i18n_expected_replacement_ids_only_when_replacing, "expectedReplacementIds may only be specified when replacing existing user Skills",
                     ),
                 )
             }
@@ -260,9 +230,7 @@ class SkillPackageInstaller internal constructor(
         if (duplicateIds.isNotEmpty()) {
             fail(
                 SkillInstallErrorCode.DUPLICATE_SKILL_ID,
-                AppStrings.get(
-                    R.string.skill_i18n_duplicate_skill_names,
-                    "所选 Skill 使用了重复名称：%1\$s",
+                AppStrings.get(R.string.skill_i18n_duplicate_skill_names, "Selected Skills have duplicate names: %1\$s",
                     duplicateIds.sorted().joinToString(),
                 ),
             )
@@ -315,9 +283,7 @@ class SkillPackageInstaller internal constructor(
         if (!canonicalSkillsRoot.exists() && !canonicalSkillsRoot.mkdirs()) {
             fail(
                 SkillInstallErrorCode.IO_ERROR,
-                AppStrings.get(
-                    R.string.skill_i18n_create_skills_dir_failed,
-                    "无法创建 Skills 目录",
+                AppStrings.get(R.string.skill_i18n_create_skills_dir_failed, "Unable to create the Skills directory",
                 ),
             )
         }
@@ -325,9 +291,7 @@ class SkillPackageInstaller internal constructor(
         if (!backupRoot.mkdir()) {
             fail(
                 SkillInstallErrorCode.IO_ERROR,
-                AppStrings.get(
-                    R.string.skill_i18n_create_backup_dir_failed,
-                    "无法创建安装备份目录",
+                AppStrings.get(R.string.skill_i18n_create_backup_dir_failed, "Unable to create the installation backup directory",
                 ),
             )
         }
@@ -377,14 +341,10 @@ class SkillPackageInstaller internal constructor(
             }.isSuccess
             if (!rollbackComplete) operation.preserveForRecovery = true
             val message = if (rollbackComplete) {
-                AppStrings.get(
-                    R.string.skill_i18n_commit_failed_restored,
-                    "Skill 安装提交失败，旧 Skill 已恢复",
+                AppStrings.get(R.string.skill_i18n_commit_failed_restored, "Failed to commit Skill installation; previous Skills were restored",
                 )
             } else {
-                AppStrings.get(
-                    R.string.skill_i18n_commit_failed_recovery_incomplete,
-                    "Skill 安装提交失败，且自动恢复未完整完成",
+                AppStrings.get(R.string.skill_i18n_commit_failed_recovery_incomplete, "Failed to commit Skill installation, and automatic recovery did not complete",
                 )
             }
             return SkillInstallResult.Failure(
@@ -421,9 +381,7 @@ class SkillPackageInstaller internal constructor(
             if (nested != null) {
                 fail(
                     SkillInstallErrorCode.INVALID_SELECTION,
-                    AppStrings.get(
-                        R.string.skill_i18n_nested_skill_md,
-                        "Skill %1\$s 内还包含另一个 SKILL.md：%2\$s",
+                    AppStrings.get(R.string.skill_i18n_nested_skill_md, "Skill %1\$s contains another SKILL.md: %2\$s",
                         parent.relativePath,
                         nested.relativePath,
                     ),
@@ -462,9 +420,7 @@ class SkillPackageInstaller internal constructor(
         if (skillFile.length() > limits.maxSkillFileBytes) {
             fail(
                 SkillInstallErrorCode.INVALID_SKILL,
-                AppStrings.get(
-                    R.string.skill_i18n_skill_file_too_large,
-                    "%1\$s 超过 %2\$d 字节限制",
+                AppStrings.get(R.string.skill_i18n_skill_file_too_large, "%1\$s exceeds the %2\$d-byte limit",
                     skillFile.name,
                     limits.maxSkillFileBytes,
                 ),
@@ -473,17 +429,13 @@ class SkillPackageInstaller internal constructor(
         val raw = readStrictUtf8(skillFile, limits.maxSkillFileBytes)
             ?: fail(
                 SkillInstallErrorCode.INVALID_SKILL,
-                AppStrings.get(
-                    R.string.skill_i18n_skill_md_utf8_required,
-                    "SKILL.md 必须是 UTF-8 文本",
+                AppStrings.get(R.string.skill_i18n_skill_md_utf8_required, "SKILL.md must be valid UTF-8 text",
                 ),
             )
         val frontmatter = strictFrontmatter(raw)
             ?: fail(
                 SkillInstallErrorCode.INVALID_SKILL,
-                AppStrings.get(
-                    R.string.skill_i18n_skill_md_frontmatter_required,
-                    "SKILL.md 必须包含以 --- 包围的 YAML frontmatter",
+                AppStrings.get(R.string.skill_i18n_skill_md_frontmatter_required, "SKILL.md must include YAML frontmatter enclosed by ---",
                 ),
             )
         val parsed = SkillParser.parseSimpleFrontmatter(frontmatter)
@@ -492,9 +444,7 @@ class SkillPackageInstaller internal constructor(
         if (name.length !in 1..MAX_SKILL_NAME_LENGTH || !SKILL_NAME_REGEX.matches(name)) {
             fail(
                 SkillInstallErrorCode.INVALID_SKILL,
-                AppStrings.get(
-                    R.string.skill_i18n_invalid_skill_name,
-                    "Skill name 必须为不超过 %1\$d 字符的小写字母、数字和单连字符组合",
+                AppStrings.get(R.string.skill_i18n_invalid_skill_name, "Skill name must be at most %1\$d characters using lowercase letters, digits, and single hyphens",
                     MAX_SKILL_NAME_LENGTH,
                 ),
             )
@@ -502,9 +452,7 @@ class SkillPackageInstaller internal constructor(
         if (description.isBlank() || description.length > MAX_SKILL_DESCRIPTION_LENGTH) {
             fail(
                 SkillInstallErrorCode.INVALID_SKILL,
-                AppStrings.get(
-                    R.string.skill_i18n_invalid_skill_description,
-                    "Skill description 必填且不能超过 %1\$d 字符",
+                AppStrings.get(R.string.skill_i18n_invalid_skill_description, "Skill description is required and cannot exceed %1\$d characters",
                     MAX_SKILL_DESCRIPTION_LENGTH,
                 ),
             )
@@ -547,9 +495,7 @@ class SkillPackageInstaller internal constructor(
         if (!targetRoot.mkdir()) {
             fail(
                 SkillInstallErrorCode.IO_ERROR,
-                AppStrings.get(
-                    R.string.skill_i18n_create_zip_staging_dir_failed,
-                    "无法创建 ZIP 暂存目录",
+                AppStrings.get(R.string.skill_i18n_create_zip_staging_dir_failed, "Unable to create the ZIP staging directory",
                 ),
             )
         }
@@ -564,9 +510,7 @@ class SkillPackageInstaller internal constructor(
                 if (entryCount > limits.maxEntries) {
                     fail(
                         SkillInstallErrorCode.TOO_MANY_ENTRIES,
-                        AppStrings.get(
-                            R.string.skill_i18n_zip_too_many_entries,
-                            "ZIP 条目数超过 %1\$d 个",
+                        AppStrings.get(R.string.skill_i18n_zip_too_many_entries, "ZIP archive exceeds %1\$d entries",
                             limits.maxEntries,
                         ),
                     )
@@ -579,9 +523,7 @@ class SkillPackageInstaller internal constructor(
                 if (segments.size > limits.maxPathDepth) {
                     fail(
                         SkillInstallErrorCode.ENTRY_PATH_TOO_DEEP,
-                        AppStrings.get(
-                            R.string.skill_i18n_zip_entry_path_too_deep,
-                            "ZIP 条目路径层级超过 %1\$d 层",
+                        AppStrings.get(R.string.skill_i18n_zip_entry_path_too_deep, "ZIP entry path depth exceeds %1\$d levels",
                             limits.maxPathDepth,
                         ),
                     )
@@ -591,9 +533,7 @@ class SkillPackageInstaller internal constructor(
                 if (pathKinds.containsKey(collisionKey)) {
                     fail(
                         SkillInstallErrorCode.DUPLICATE_ENTRY,
-                        AppStrings.get(
-                            R.string.skill_i18n_zip_duplicate_entry,
-                            "ZIP 包含重复条目：%1\$s",
+                        AppStrings.get(R.string.skill_i18n_zip_duplicate_entry, "ZIP archive contains duplicate entry: %1\$s",
                             relativePath,
                         ),
                     )
@@ -604,9 +544,7 @@ class SkillPackageInstaller internal constructor(
                 if (ancestorKeys.any { pathKinds[it] == false }) {
                     fail(
                         SkillInstallErrorCode.DUPLICATE_ENTRY,
-                        AppStrings.get(
-                            R.string.skill_i18n_zip_entry_file_dir_conflict,
-                            "ZIP 条目存在文件与目录冲突：%1\$s",
+                        AppStrings.get(R.string.skill_i18n_zip_entry_file_dir_conflict, "ZIP entry has a file/directory conflict: %1\$s",
                             relativePath,
                         ),
                     )
@@ -614,9 +552,7 @@ class SkillPackageInstaller internal constructor(
                 if (!entry.isDirectory && pathKinds.keys.any { it.startsWith("$collisionKey/") }) {
                     fail(
                         SkillInstallErrorCode.DUPLICATE_ENTRY,
-                        AppStrings.get(
-                            R.string.skill_i18n_zip_entry_file_dir_conflict,
-                            "ZIP 条目存在文件与目录冲突：%1\$s",
+                        AppStrings.get(R.string.skill_i18n_zip_entry_file_dir_conflict, "ZIP entry has a file/directory conflict: %1\$s",
                             relativePath,
                         ),
                     )
@@ -629,18 +565,14 @@ class SkillPackageInstaller internal constructor(
                     if (!target.mkdirs() && !target.isDirectory) {
                         fail(
                             SkillInstallErrorCode.IO_ERROR,
-                            AppStrings.get(
-                                R.string.skill_i18n_create_zip_dir_failed,
-                                "无法创建 ZIP 目录",
+                            AppStrings.get(R.string.skill_i18n_create_zip_dir_failed, "Unable to create ZIP directory",
                             ),
                         )
                     }
                     if (zip.read() != -1) {
                         fail(
                             SkillInstallErrorCode.INVALID_ARCHIVE,
-                            AppStrings.get(
-                                R.string.skill_i18n_zip_dir_entry_has_data,
-                                "ZIP 目录条目包含数据",
+                            AppStrings.get(R.string.skill_i18n_zip_dir_entry_has_data, "ZIP directory entry contains data",
                             ),
                         )
                     }
@@ -648,9 +580,7 @@ class SkillPackageInstaller internal constructor(
                     if (entry.size > limits.maxSingleFileBytes) {
                         fail(
                             SkillInstallErrorCode.ENTRY_TOO_LARGE,
-                            AppStrings.get(
-                                R.string.skill_i18n_zip_single_file_too_large,
-                                "ZIP 单个文件超过 %1\$d 字节限制",
+                            AppStrings.get(R.string.skill_i18n_zip_single_file_too_large, "A file in the ZIP exceeds the %1\$d-byte limit",
                                 limits.maxSingleFileBytes,
                             ),
                         )
@@ -659,9 +589,7 @@ class SkillPackageInstaller internal constructor(
                         if (!parent.mkdirs() && !parent.isDirectory) {
                             fail(
                                 SkillInstallErrorCode.IO_ERROR,
-                                AppStrings.get(
-                                    R.string.skill_i18n_create_zip_parent_dir_failed,
-                                    "无法创建 ZIP 文件目录",
+                                AppStrings.get(R.string.skill_i18n_create_zip_parent_dir_failed, "Unable to create parent directory for ZIP file",
                                 ),
                             )
                         }
@@ -678,9 +606,7 @@ class SkillPackageInstaller internal constructor(
                             if (fileBytes > limits.maxSingleFileBytes) {
                                 fail(
                                     SkillInstallErrorCode.ENTRY_TOO_LARGE,
-                                    AppStrings.get(
-                                        R.string.skill_i18n_zip_single_file_too_large,
-                                        "ZIP 单个文件超过 %1\$d 字节限制",
+                                    AppStrings.get(R.string.skill_i18n_zip_single_file_too_large, "A file in the ZIP exceeds the %1\$d-byte limit",
                                         limits.maxSingleFileBytes,
                                     ),
                                 )
@@ -688,9 +614,7 @@ class SkillPackageInstaller internal constructor(
                             if (extractedBytes > limits.maxExtractedBytes) {
                                 fail(
                                     SkillInstallErrorCode.EXTRACTED_CONTENT_TOO_LARGE,
-                                    AppStrings.get(
-                                        R.string.skill_i18n_zip_extracted_too_large,
-                                        "ZIP 解压内容超过 %1\$d 字节限制",
+                                    AppStrings.get(R.string.skill_i18n_zip_extracted_too_large, "Extracted ZIP content exceeds the %1\$d-byte limit",
                                         limits.maxExtractedBytes,
                                     ),
                                 )
@@ -705,9 +629,7 @@ class SkillPackageInstaller internal constructor(
         if (entryCount == 0) {
             fail(
                 SkillInstallErrorCode.INVALID_ARCHIVE,
-                AppStrings.get(
-                    R.string.skill_i18n_zip_empty_or_invalid,
-                    "ZIP 为空或格式无效",
+                AppStrings.get(R.string.skill_i18n_zip_empty_or_invalid, "ZIP archive is empty or invalid",
                 ),
             )
         }
@@ -732,9 +654,7 @@ class SkillPackageInstaller internal constructor(
                     if (total > limits.maxArchiveBytes) {
                         fail(
                             SkillInstallErrorCode.ARCHIVE_TOO_LARGE,
-                            AppStrings.get(
-                                R.string.skill_i18n_zip_archive_too_large,
-                                "ZIP 压缩包超过 %1\$d 字节限制",
+                            AppStrings.get(R.string.skill_i18n_zip_archive_too_large, "ZIP archive exceeds the %1\$d-byte limit",
                                 limits.maxArchiveBytes,
                             ),
                         )
@@ -747,7 +667,7 @@ class SkillPackageInstaller internal constructor(
         if (total == 0L) {
             fail(
                 SkillInstallErrorCode.INVALID_ARCHIVE,
-                AppStrings.get(R.string.skill_i18n_zip_empty, "ZIP 为空"),
+                AppStrings.get(R.string.skill_i18n_zip_empty, "ZIP archive is empty"),
             )
         }
         return digest.digest().joinToString(separator = "") { byte ->
@@ -766,9 +686,7 @@ class SkillPackageInstaller internal constructor(
         ) {
             fail(
                 errorCode,
-                AppStrings.get(
-                    R.string.skill_i18n_unsafe_relative_path,
-                    "路径不是安全的相对路径",
+                AppStrings.get(R.string.skill_i18n_unsafe_relative_path, "Path is not a safe relative path",
                 ),
             )
         }
@@ -781,9 +699,7 @@ class SkillPackageInstaller internal constructor(
         ) {
             fail(
                 errorCode,
-                AppStrings.get(
-                    R.string.skill_i18n_invalid_path_segment,
-                    "路径包含非法层级",
+                AppStrings.get(R.string.skill_i18n_invalid_path_segment, "Path contains an invalid segment",
                 ),
             )
         }
@@ -800,9 +716,7 @@ class SkillPackageInstaller internal constructor(
         if (!targetPath.startsWith(rootPath) || targetPath == rootPath) {
             fail(
                 SkillInstallErrorCode.UNSAFE_ENTRY_PATH,
-                AppStrings.get(
-                    R.string.skill_i18n_zip_entry_escapes_staging,
-                    "ZIP 条目试图写出暂存目录",
+                AppStrings.get(R.string.skill_i18n_zip_entry_escapes_staging, "ZIP entry attempts to write outside the staging directory",
                 ),
             )
         }
@@ -817,9 +731,7 @@ class SkillPackageInstaller internal constructor(
             ?: return SkillInstallResult.Failure(
                 SkillInstallError(
                     SkillInstallErrorCode.IO_ERROR,
-                    AppStrings.get(
-                        R.string.skill_i18n_create_install_staging_failed,
-                        "无法创建 Skill 安装暂存目录",
+                    AppStrings.get(R.string.skill_i18n_create_install_staging_failed, "Unable to create the Skill installation staging directory",
                     ),
                 )
             )
@@ -836,9 +748,7 @@ class SkillPackageInstaller internal constructor(
             SkillInstallResult.Failure(
                 error = SkillInstallError(
                     SkillInstallErrorCode.COMMIT_FAILED,
-                    AppStrings.get(
-                        R.string.skill_i18n_pending_recovery_detected,
-                        "检测到未完成的 Skill 恢复，已停止安装",
+                    AppStrings.get(R.string.skill_i18n_pending_recovery_detected, "An incomplete Skill recovery was detected; installation stopped",
                     ),
                 ),
                 recoveryRequired = true,
@@ -847,9 +757,7 @@ class SkillPackageInstaller internal constructor(
             SkillInstallResult.Failure(
                 SkillInstallError(
                     SkillInstallErrorCode.INVALID_ARCHIVE,
-                    AppStrings.get(
-                        R.string.skill_i18n_zip_corrupted,
-                        "ZIP 格式无效或内容已损坏",
+                    AppStrings.get(R.string.skill_i18n_zip_corrupted, "Invalid or corrupted ZIP archive",
                     ),
                 )
             )
@@ -857,9 +765,7 @@ class SkillPackageInstaller internal constructor(
             SkillInstallResult.Failure(
                 SkillInstallError(
                     SkillInstallErrorCode.IO_ERROR,
-                    AppStrings.get(
-                        R.string.skill_i18n_zip_read_or_stage_failed,
-                        "读取或暂存 ZIP 失败",
+                    AppStrings.get(R.string.skill_i18n_zip_read_or_stage_failed, "Failed to read or stage the ZIP archive",
                     ),
                 )
             )
@@ -867,9 +773,7 @@ class SkillPackageInstaller internal constructor(
             SkillInstallResult.Failure(
                 SkillInstallError(
                     SkillInstallErrorCode.IO_ERROR,
-                    AppStrings.get(
-                        R.string.skill_i18n_zip_permission_denied,
-                        "没有读取该 ZIP 的权限",
+                    AppStrings.get(R.string.skill_i18n_zip_permission_denied, "Permission denied to read this ZIP archive",
                     ),
                 )
             )
@@ -889,9 +793,7 @@ class SkillPackageInstaller internal constructor(
             ?: return SkillArchiveInspectionResult.Failure(
                 SkillInstallError(
                     SkillInstallErrorCode.IO_ERROR,
-                    AppStrings.get(
-                        R.string.skill_i18n_create_inspection_staging_failed,
-                        "无法创建 Skill 检查暂存目录",
+                    AppStrings.get(R.string.skill_i18n_create_inspection_staging_failed, "Unable to create the Skill inspection staging directory",
                     ),
                 )
             )
@@ -907,9 +809,7 @@ class SkillPackageInstaller internal constructor(
             SkillArchiveInspectionResult.Failure(
                 SkillInstallError(
                     SkillInstallErrorCode.INVALID_ARCHIVE,
-                    AppStrings.get(
-                        R.string.skill_i18n_zip_corrupted,
-                        "ZIP 格式无效或内容已损坏",
+                    AppStrings.get(R.string.skill_i18n_zip_corrupted, "Invalid or corrupted ZIP archive",
                     ),
                 )
             )
@@ -917,9 +817,7 @@ class SkillPackageInstaller internal constructor(
             SkillArchiveInspectionResult.Failure(
                 SkillInstallError(
                     SkillInstallErrorCode.IO_ERROR,
-                    AppStrings.get(
-                        R.string.skill_i18n_zip_read_or_stage_failed,
-                        "读取或暂存 ZIP 失败",
+                    AppStrings.get(R.string.skill_i18n_zip_read_or_stage_failed, "Failed to read or stage the ZIP archive",
                     ),
                 )
             )
@@ -927,9 +825,7 @@ class SkillPackageInstaller internal constructor(
             SkillArchiveInspectionResult.Failure(
                 SkillInstallError(
                     SkillInstallErrorCode.IO_ERROR,
-                    AppStrings.get(
-                        R.string.skill_i18n_zip_permission_denied,
-                        "没有读取该 ZIP 的权限",
+                    AppStrings.get(R.string.skill_i18n_zip_permission_denied, "Permission denied to read this ZIP archive",
                     ),
                 )
             )
@@ -957,7 +853,7 @@ class SkillPackageInstaller internal constructor(
         if (isCancelled()) {
             fail(
                 SkillInstallErrorCode.CANCELLED,
-                AppStrings.get(R.string.skill_i18n_install_cancelled, "Skill 安装已取消"),
+                AppStrings.get(R.string.skill_i18n_install_cancelled, "Skill installation was cancelled"),
             )
         }
     }

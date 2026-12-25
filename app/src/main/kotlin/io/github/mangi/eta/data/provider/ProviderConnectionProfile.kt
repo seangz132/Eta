@@ -45,7 +45,7 @@ internal enum class ProviderConnectionProfile(
 
     fun requireRequestTarget(url: HttpUrl) {
         require(url == modelsUrl.toHttpUrl() || url == inferenceUrl.toHttpUrl()) {
-            "订阅凭据只能用于对应服务商的官方模型接口"
+            "Subscription credentials can only be used with the matching provider's official model API"
         }
     }
 
@@ -54,7 +54,7 @@ internal enum class ProviderConnectionProfile(
             ProviderAuthModes.API_KEY -> null
             ProviderAuthModes.OPENAI_CHATGPT -> OPENAI_CODEX
             ProviderAuthModes.XAI_GROK -> XAI_GROK
-            else -> error("不支持的服务商认证方式")
+            else -> error("Unsupported provider authentication method")
         }
     }
 }

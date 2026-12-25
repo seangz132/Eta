@@ -16,33 +16,25 @@ import kotlinx.serialization.json.intOrNull
 internal object CodexModelCatalog {
     fun parse(entries: JsonArray): List<Model> = entries.mapIndexedNotNull { index, element ->
         val item = element as? JsonObject ?: error(
-            AppStrings.get(
-                R.string.repo_err_codex_catalog_invalid_entry,
-                "Codex 模型目录包含无效模型项",
+            AppStrings.get(R.string.repo_err_codex_catalog_invalid_entry, "Codex model catalog contains an invalid model entry",
             ),
         )
         when (item.string("visibility")) {
             "list" -> Unit
             "hide", "none" -> return@mapIndexedNotNull null
             else -> error(
-                AppStrings.get(
-                    R.string.repo_err_codex_catalog_invalid_visibility,
-                    "Codex 模型目录缺少有效的可见性信息",
+                AppStrings.get(R.string.repo_err_codex_catalog_invalid_visibility, "Codex model catalog entry is missing valid visibility information",
                 ),
             )
         }
         val slug = item.string("slug")?.takeIf(String::isNotBlank)
             ?: error(
-                AppStrings.get(
-                    R.string.repo_err_codex_catalog_missing_model_id,
-                    "Codex 模型目录缺少模型标识",
+                AppStrings.get(R.string.repo_err_codex_catalog_missing_model_id, "Codex model catalog entry is missing a model identifier",
                 ),
             )
         val levels = item["supported_reasoning_levels"]?.let { raw ->
             require(raw is JsonArray) {
-                AppStrings.get(
-                    R.string.repo_err_codex_catalog_invalid_reasoning_levels,
-                    "Codex 模型目录的推理档位无效",
+                AppStrings.get(R.string.repo_err_codex_catalog_invalid_reasoning_levels, "Codex model catalog contains invalid reasoning effort levels",
                 )
             }
             raw.mapNotNull { option -> effort((option as? JsonObject)?.string("effort")) }.distinct()
@@ -51,16 +43,12 @@ internal object CodexModelCatalog {
         val reasoning = levels.filter { it != ReasoningEffort.OFF }
         val modalities = item["input_modalities"]?.let { raw ->
             require(raw is JsonArray) {
-                AppStrings.get(
-                    R.string.repo_err_codex_catalog_invalid_input_modalities,
-                    "Codex 模型目录的输入类型无效",
+                AppStrings.get(R.string.repo_err_codex_catalog_invalid_input_modalities, "Codex model catalog contains invalid input modalities",
                 )
             }
             raw.map { value ->
                 require(value is JsonPrimitive && value.isString) {
-                    AppStrings.get(
-                        R.string.repo_err_codex_catalog_invalid_input_modalities,
-                        "Codex 模型目录的输入类型无效",
+                    AppStrings.get(R.string.repo_err_codex_catalog_invalid_input_modalities, "Codex model catalog contains invalid input modalities",
                     )
                 }
                 value.content

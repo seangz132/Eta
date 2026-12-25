@@ -31,7 +31,11 @@ internal suspend fun synthesizeSpeech(settings: SpeechSettings, credentials: Spe
             return@withTimeout synthesizeOpenAiCompatible(settings.openaiTts, credentials.openaiTts, text, onAudio)
         TtsProvider.NONE -> throw SpeechFailure(
             SpeechErrorCode.CONFIGURATION,
-            AppStrings.get(R.string.voice_i18n_tts_provider_not_selected, "请先选择语音播报服务"),
+            AppStrings.get(R.string.voice_i18n_tts_provider_not_selected, "Choose a spoken-answer service first"),
+        )
+        TtsProvider.ANDROID_NATIVE -> throw SpeechFailure(
+            SpeechErrorCode.CONFIGURATION,
+            AppStrings.get(R.string.speech_tts_note_android_native, "Uses the phone’s built-in English text-to-speech engine. No API key is required."),
         )
         TtsProvider.QWEN, TtsProvider.DOUBAO -> Unit
     }
@@ -55,7 +59,7 @@ internal suspend fun synthesizeSpeech(settings: SpeechSettings, credentials: Spe
                 if (source.buffer.size > SpeechHttp.MAX_JSON_BYTES) {
                     throw SpeechFailure(
                         SpeechErrorCode.PROTOCOL,
-                        AppStrings.get(R.string.voice_i18n_audio_chunk_too_large, "语音音频块过大"),
+                        AppStrings.get(R.string.voice_i18n_audio_chunk_too_large, "Speech audio chunk is too large"),
                     )
                 }
                 source.readUtf8()
@@ -128,7 +132,7 @@ internal class SpeechAudioStreamDecoder(private val qwen: Boolean, onAudio: (Byt
             if (message.optString("code").isNotBlank() || message.optInt("status_code", 200) != 200) {
                 throw SpeechFailure(
                     SpeechErrorCode.SERVER,
-                    AppStrings.get(R.string.voice_i18n_qwen_tts_failed, "千问语音合成失败，请检查配置"),
+                    AppStrings.get(R.string.voice_i18n_qwen_tts_failed, "Qwen speech synthesis failed. Check your configuration."),
                 )
             }
             val output = message.getJSONObject("output")

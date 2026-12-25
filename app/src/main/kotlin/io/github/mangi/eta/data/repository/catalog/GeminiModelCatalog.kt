@@ -41,43 +41,31 @@ internal object GeminiModelCatalog {
     fun parsePage(body: String): Page {
         val root = try {
             json.parseToJsonElement(body) as? JsonObject ?: error(
-                AppStrings.get(
-                    R.string.repo_err_gemini_catalog_invalid_format,
-                    "Gemini 模型目录格式无效",
+                AppStrings.get(R.string.repo_err_gemini_catalog_invalid_format, "Invalid Gemini model catalog format",
                 ),
             )
         } catch (_: SerializationException) {
             error(
-                AppStrings.get(
-                    R.string.repo_err_gemini_catalog_invalid_json,
-                    "Gemini 模型目录不是有效的 JSON",
+                AppStrings.get(R.string.repo_err_gemini_catalog_invalid_json, "Gemini model catalog is not valid JSON",
                 ),
             )
         }
         require(root["error"] == null || root["error"] == JsonNull) {
-            AppStrings.get(
-                R.string.repo_err_gemini_catalog_error,
-                "Gemini 返回了模型目录错误",
+            AppStrings.get(R.string.repo_err_gemini_catalog_error, "Gemini returned a model catalog error",
             )
         }
         val entries = (root["models"] as? JsonArray) ?: error(
-            AppStrings.get(
-                R.string.repo_err_gemini_catalog_missing_models,
-                "Gemini 模型目录缺少 models 列表",
+            AppStrings.get(R.string.repo_err_gemini_catalog_missing_models, "Gemini model catalog is missing the models list",
             ),
         )
         val models = entries.mapNotNull { entry ->
             val row = (entry as? JsonObject) ?: error(
-                AppStrings.get(
-                    R.string.repo_err_gemini_catalog_invalid_entry,
-                    "Gemini 模型目录包含无效模型项",
+                AppStrings.get(R.string.repo_err_gemini_catalog_invalid_entry, "Gemini model catalog contains an invalid model entry",
                 ),
             )
             val modelId = row.string("name")?.trim()?.removePrefix("models/")
                 ?.takeIf(String::isNotBlank) ?: error(
-                AppStrings.get(
-                    R.string.repo_err_gemini_catalog_missing_model_name,
-                    "Gemini 模型目录缺少模型名称",
+                AppStrings.get(R.string.repo_err_gemini_catalog_missing_model_name, "Gemini model catalog entry is missing a model name",
                 ),
             )
             val methods = row.stringList("supportedGenerationMethods").orEmpty()
@@ -104,9 +92,7 @@ internal object GeminiModelCatalog {
         }
         val token = root["nextPageToken"]?.let { value ->
             require(value is JsonPrimitive && value.isString) {
-                AppStrings.get(
-                    R.string.repo_err_gemini_catalog_invalid_page_token,
-                    "Gemini 模型目录分页令牌格式无效",
+                AppStrings.get(R.string.repo_err_gemini_catalog_invalid_page_token, "Invalid pagination token format in Gemini model catalog",
                 )
             }
             value.content.takeIf(String::isNotBlank)
@@ -122,9 +108,7 @@ internal object GeminiModelCatalog {
     ): List<Model> {
         if (provider.isVertexAi) {
             throw IllegalStateException(
-                AppStrings.get(
-                    R.string.repo_err_vertex_remote_fetch_unsupported,
-                    "Vertex AI API Key 不支持拉取远端模型列表，请使用内置预设或手动添加模型。",
+                AppStrings.get(R.string.repo_err_vertex_remote_fetch_unsupported, "Vertex AI API Key does not support fetching remote model lists. Use built-in presets or add models manually.",
                 ),
             )
         }
@@ -152,18 +136,14 @@ internal object GeminiModelCatalog {
             val body = execute(request, remainingBytes)
             remainingBytes -= body.toByteArray(Charsets.UTF_8).size
             require(remainingBytes >= 0) {
-                AppStrings.get(
-                    R.string.repo_err_provider_catalog_size_limit,
-                    "服务商模型目录超过大小限制",
+                AppStrings.get(R.string.repo_err_provider_catalog_size_limit, "Provider model catalog exceeded the size limit",
                 )
             }
             val page = parsePage(body)
             page.models.forEach { model -> models.putIfAbsent(model.modelId.lowercase(), model) }
             val token = page.nextPageToken
             require(token == null || seenTokens.add(token)) {
-                AppStrings.get(
-                    R.string.repo_err_gemini_catalog_duplicate_page_token,
-                    "Gemini 模型目录返回重复分页令牌",
+                AppStrings.get(R.string.repo_err_gemini_catalog_duplicate_page_token, "Gemini model catalog returned a duplicate pagination token",
                 )
             }
             nextPageToken = token
@@ -180,15 +160,13 @@ internal object GeminiModelCatalog {
         preferredModelId: String?,
     ): String {
         require(provider.apiKey.isNotBlank()) {
-            AppStrings.get(R.string.repo_err_api_key_required, "请先填写 API Key")
+            AppStrings.get(R.string.repo_err_api_key_required, "Please enter an API Key first")
         }
         ProviderUrls.validateVertexChatEndpoint(provider.baseUrl, provider.vertexProject, provider.vertexLocation)
         val model = if (provider.models.isEmpty()) OfficialModelCatalog.modelsForProvider(provider).firstOrNull()
             else provider.selectedOrFirstModel(preferredModelId)
         requireNotNull(model) {
-            AppStrings.get(
-                R.string.repo_err_vertex_model_required,
-                "请先保存连接并为当前地域添加或启用一个 Vertex AI 模型。",
+            AppStrings.get(R.string.repo_err_vertex_model_required, "Please save the connection and add or enable a Vertex AI model for the current region first.",
             )
         }
         val url = ProviderUrls.vertexCountTokensUrl(
@@ -224,9 +202,7 @@ internal object GeminiModelCatalog {
                     throw AgentModelFailure(
                         "VERTEX_INVALID_TOKEN_COUNT",
                         false,
-                        AppStrings.get(
-                            R.string.repo_err_vertex_invalid_token_count,
-                            "Vertex AI 返回了无效的 token 计数响应。",
+                        AppStrings.get(R.string.repo_err_vertex_invalid_token_count, "Vertex AI returned an invalid token count response.",
                         ),
                     )
                 }

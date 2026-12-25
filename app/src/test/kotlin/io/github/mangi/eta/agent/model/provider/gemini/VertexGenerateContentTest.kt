@@ -300,7 +300,7 @@ class VertexGenerateContentTest {
         // oldAssistant (降级为文本 user) 与 currentUser 合并为同一个 user turn，随后 model，随后 user(functionResponse)
         assertEquals(3, contents.length())
         assertEquals("user", contents.getJSONObject(0).getString("role"))
-        assertTrue(contents.getJSONObject(0).getJSONArray("parts").getJSONObject(0).getString("text").contains("历史对话文本记录"))
+        assertTrue(contents.getJSONObject(0).getJSONArray("parts").getJSONObject(0).getString("text").contains("saved Eta conversation transcript"))
         assertEquals("model", contents.getJSONObject(1).getString("role"))
         val modelParts = contents.getJSONObject(1).getJSONArray("parts")
         val callPart = (0 until modelParts.length()).map(modelParts::getJSONObject).first { it.has("functionCall") }
@@ -542,7 +542,7 @@ class VertexGenerateContentTest {
         assertEquals(4, contents.length())
         assertEquals(listOf("user", "model", "user", "user"), (0 until contents.length()).map { contents.getJSONObject(it).getString("role") })
         val leadParts = contents.getJSONObject(0).getJSONArray("parts")
-        assertTrue(leadParts.getJSONObject(0).getString("text").contains("历史对话文本记录"))
+        assertTrue(leadParts.getJSONObject(0).getString("text").contains("saved Eta conversation transcript"))
         assertEquals("继续下一步", leadParts.getJSONObject(1).getString("text"))
         val modelPart = contents.getJSONObject(1).getJSONArray("parts").getJSONObject(0)
         assertEquals("sig-post", modelPart.getString("thoughtSignature"))

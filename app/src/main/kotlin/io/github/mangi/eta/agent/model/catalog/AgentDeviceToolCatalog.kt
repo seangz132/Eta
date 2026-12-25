@@ -54,67 +54,67 @@ internal object AgentDeviceToolCatalog {
 
     private fun deviceInfoSchema(): JSONObject = strictFunction(
         name = AgentConsolidatedTools.DEVICE_INFO.name,
-        description = "读取设备状态、网络、应用详情、硬件开关、显示/声音、进程排行、系统设置或系统日志。" +
-            "按 target 选择查询项并只传对应参数：app 传 package_name；switch 传 switch_target；" +
-            "setting 传 namespace+key；top_memory/top_storage 可传 limit；logcat 可传过滤与采样参数。",
+        description = "Read device status, network, app details, hardware toggles, display/sound, process rankings, system settings, or system logs. " +
+            "Choose the query with target and pass only the matching parameters: app takes package_name; switch takes switch_target; " +
+            "setting takes namespace+key; top_memory/top_storage may take limit; logcat may take filter and sampling parameters.",
         properties = properties(
             "target" to enumString(
-                "查询项：status 电池/内存/存储/系统；network 联网与当前 Wi‑Fi（不含密码）；app 指定应用版本/权限；" +
-                    "flashlight 手电筒；display 亮度/旋转/息屏；sound 音量/响铃/勿扰；switch 系统开关；" +
-                    "hotspot 个人热点；top_memory 内存排行；top_storage 存储排行；setting 读 Android Settings；logcat 读系统日志。",
+                "Query item: status battery/memory/storage/system; network connectivity and current Wi-Fi (password not included); app specified app version/permissions; " +
+                    "flashlight flashlight; display brightness/rotation/screen timeout; sound volume/ringer/Do Not Disturb; switch system toggle; " +
+                    "hotspot personal hotspot; top_memory memory ranking; top_storage storage ranking; setting read Android Settings; logcat read system logs.",
                 *AgentConsolidatedTools.DEVICE_INFO.selectors.toTypedArray(),
             ),
-            "package_name" to string("target=app 时的精确 Android 包名", 255),
-            "permission_offset" to integer("target=app 时请求权限列表起始索引，默认 0", 0, Int.MAX_VALUE),
-            "permission_limit" to integer("target=app 时最多返回权限数量，默认 100", 1, 200),
+            "package_name" to string("Exact Android package name when target=app", 255),
+            "permission_offset" to integer("Starting index of the requested permission list when target=app; default 0", 0, Int.MAX_VALUE),
+            "permission_limit" to integer("Maximum number of permissions to return when target=app; default 100", 1, 200),
             "switch_target" to JSONObject()
                 .put("type", "string")
                 .put("enum", JSONArray(SystemStateControls.targets))
-                .put("description", "target=switch 时要查询的系统开关"),
-            "limit" to integer("target=top_memory/top_storage 时最多返回数量，默认 10", 1, 30),
-            "namespace" to enumString("target=setting 时的设置命名空间", "system", "secure", "global"),
-            "key" to string("target=setting 时的精确设置键", 200),
+                .put("description", "System toggle to query when target=switch"),
+            "limit" to integer("Maximum number of results when target=top_memory/top_storage; default 10", 1, 30),
+            "namespace" to enumString("Settings namespace when target=setting", "system", "secure", "global"),
+            "key" to string("Exact settings key when target=setting", 200),
             "user_id" to userId(),
-            "query" to string("target=logcat 时的可选过滤文本", 200),
-            "max_lines" to integer("target=logcat 时最多返回匹配行数，默认 200；另有总字符上限", 1, 500),
-            "scan_lines" to integer("target=logcat 时最多采集的最近日志行数，默认 2000", 1, 10_000),
-            "pid" to integer("target=logcat 时仅采集此进程 PID", 1, Int.MAX_VALUE),
-            "tag" to string("target=logcat 时的精确日志 tag", 100)
+            "query" to string("Optional filter text when target=logcat", 200),
+            "max_lines" to integer("Maximum matching lines to return when target=logcat; default 200. There is also a total character cap", 1, 500),
+            "scan_lines" to integer("Maximum recent log lines to collect when target=logcat; default 2000", 1, 10_000),
+            "pid" to integer("When target=logcat, collect only this process PID", 1, Int.MAX_VALUE),
+            "tag" to string("Exact log tag when target=logcat", 100)
                 .put("pattern", "^[A-Za-z0-9_.-]{1,100}$"),
-            "level" to enumString("target=logcat 时的最低日志级别，默认 V", "V", "D", "I", "W", "E", "F"),
-            "buffer" to enumString("target=logcat 时的日志缓冲区，默认 default", "main", "system", "crash", "events", "radio", "all", "default"),
-            "since" to string("target=logcat 时的起始时间，带时区 ISO 8601 格式", 64),
+            "level" to enumString("Minimum log level when target=logcat; default V", "V", "D", "I", "W", "E", "F"),
+            "buffer" to enumString("Log buffer when target=logcat; default default", "main", "system", "crash", "events", "radio", "all", "default"),
+            "since" to string("Start time when target=logcat, ISO 8601 with timezone", 64),
         ),
         "target",
     )
 
     private fun deviceControlSchema(): JSONObject = strictFunction(
         name = AgentConsolidatedTools.DEVICE_CONTROL.name,
-        description = "直接控制设备音量、媒体、手电筒、亮度、息屏、响铃、勿扰、热点、系统开关、系统设置或应用状态（停止/冻结/解冻），无需 GUI。" +
-            "多数修改会读回验证；返回 verified=false 或 unconfirmed 时先查状态，不要直接重放。",
+        description = "Directly control device volume, media, flashlight, brightness, screen timeout, ringer, Do Not Disturb, hotspot, system toggles, system settings, or app state (stop/freeze/unfreeze) without the GUI. " +
+            "Most changes are verified by readback. If verified=false or unconfirmed is returned, check status first and do not replay immediately.",
         properties = properties(
             "action" to enumString(
-                "控制动作：volume 音量(stream+percent)；media 媒体(media_action)；flashlight 手电筒(enabled)；" +
-                    "brightness 亮度(percent)；screen_timeout 息屏秒数(seconds)；sound_mode 响铃(mode)；" +
-                    "dnd 勿扰(mode)；hotspot 个人热点(enabled)；switch 系统开关(target+enabled)；" +
-                    "setting 改 Android Settings(namespace+key+value)；app_state 停/冻/解冻应用(package_name+app_action)。",
+                "Control action: volume volume(stream+percent); media media(media_action); flashlight flashlight(enabled); " +
+                    "brightness brightness(percent); screen_timeout screen-off seconds(seconds); sound_mode ringer(mode); " +
+                    "dnd Do Not Disturb(mode); hotspot personal hotspot(enabled); switch system toggle(target+enabled); " +
+                    "setting change Android Settings(namespace+key+value); app_state stop/freeze/unfreeze an app(package_name+app_action).",
                 *AgentConsolidatedTools.DEVICE_CONTROL.selectors.toTypedArray(),
             ),
-            "stream" to enumString("action=volume 时的音量通道", "media", "alarm", "ring", "notification", "voice_call", "system"),
-            "percent" to integer("action=volume/brightness 时的 0 到 100 百分比", 0, 100),
-            "media_action" to enumString("action=media 时的媒体动作", "play", "pause", "play_pause", "next", "previous", "stop"),
-            "enabled" to boolean("action=flashlight/hotspot/switch 时 true 开启、false 关闭"),
-            "seconds" to integer("action=screen_timeout 时的自动息屏秒数", 15, 1800),
-            "mode" to string("action=sound_mode 为 normal/silent/vibrate；action=dnd 为 off/priority/alarms/silent", 32),
+            "stream" to enumString("Volume stream when action=volume", "media", "alarm", "ring", "notification", "voice_call", "system"),
+            "percent" to integer("Percentage from 0 to 100 when action=volume/brightness", 0, 100),
+            "media_action" to enumString("Media action when action=media", "play", "pause", "play_pause", "next", "previous", "stop"),
+            "enabled" to boolean("When action=flashlight/hotspot/switch, true turns on and false turns off"),
+            "seconds" to integer("Auto screen-off seconds when action=screen_timeout", 15, 1800),
+            "mode" to string("action=sound_mode uses normal/silent/vibrate; action=dnd uses off/priority/alarms/silent", 32),
             "target" to JSONObject()
                 .put("type", "string")
                 .put("enum", JSONArray(SystemStateControls.targets))
-                .put("description", "action=switch 时的系统开关目标"),
-            "namespace" to enumString("action=setting 时的设置命名空间", "system", "secure", "global"),
-            "key" to string("action=setting 时的精确设置键", 200),
-            "value" to string("action=setting 时的新值", 2_000),
-            "package_name" to string("action=app_state 时的精确 Android 包名", 255),
-            "app_action" to enumString("action=app_state 时的应用状态动作", "force_stop", "freeze", "unfreeze"),
+                .put("description", "System toggle target when action=switch"),
+            "namespace" to enumString("Settings namespace when action=setting", "system", "secure", "global"),
+            "key" to string("Exact settings key when action=setting", 200),
+            "value" to string("New value when action=setting", 2_000),
+            "package_name" to string("Exact Android package name when action=app_state", 255),
+            "app_action" to enumString("App state action when action=app_state", "force_stop", "freeze", "unfreeze"),
             "user_id" to userId(),
         ),
         "action",
@@ -126,59 +126,59 @@ internal object AgentDeviceToolCatalog {
             .put(
                 "properties",
                 properties(
-                    "title" to string("日程标题", 200),
-                    "start_time" to string("带偏移 ISO 8601 起始时间", 64),
-                    "end_time" to string("带偏移 ISO 8601 结束时间", 64),
-                    "timezone" to string("IANA 时区，如 Asia/Shanghai", 80),
-                    "all_day" to boolean("是否全天事件"),
-                    "location" to string("地点", 500),
-                    "description" to string("说明", 8_000),
+                    "title" to string("Event title", 200),
+                    "start_time" to string("ISO 8601 start time with offset", 64),
+                    "end_time" to string("ISO 8601 end time with offset", 64),
+                    "timezone" to string("IANA timezone, for example Asia/Shanghai", 80),
+                    "all_day" to boolean("Whether this is an all-day event"),
+                    "location" to string("Location", 500),
+                    "description" to string("Description", 8_000),
                     "reminder_minutes" to JSONObject()
                         .put("type", "array")
-                        .put("items", integer("提前提醒分钟数", 0, 40_320))
+                        .put("items", integer("Minutes before the event to remind", 0, 40_320))
                         .put("maxItems", 5)
-                        .put("description", "提前提醒分钟数列表"),
+                        .put("description", "List of reminder lead times in minutes"),
                 ),
             )
             .put("required", JSONArray(listOf("title", "start_time", "end_time")))
             .put("additionalProperties", false)
         return strictFunction(
             name = AgentConsolidatedTools.CALENDAR.name,
-            description = "直接管理本机实时日历，不用 GUI。创建/修改/删除须使用实时接口返回的真实 calendar_id/event_id，" +
-                "不得使用历史索引 ref；结果未确认或超时时先查询，不要重复创建。",
+            description = "Manage the live on-device calendar directly without the GUI. Create/update/delete must use real calendar_id/event_id values returned by the live API, " +
+                "never a historical index ref. If the result is unconfirmed or times out, query first and do not create again.",
             properties = properties(
                 "action" to enumString(
-                    "动作：list_calendars 列出可写日历；search 检索日程（时间窗口须同时传 start_time/end_time，最多 366 天）；" +
-                        "read 按 event_id 读详情；create 创建单条（全天事件用 UTC 零点与排他结束零点）；" +
-                        "batch_create 批量创建（最多 30 条）；update 修改单条（改时间须同时传起止时间，不修改重复事件）；" +
-                        "delete 删除（重复事件须传 scope=series）。",
+                    "Action: list_calendars lists writable calendars; search finds events (the time window must pass both start_time/end_time, at most 366 days); " +
+                        "read reads details by event_id; create creates one event (all-day events use UTC midnight and an exclusive ending midnight); " +
+                        "batch_create creates a batch (at most 30); update modifies one event (changing time requires both start and end times; recurring events are not modified); " +
+                        "delete deletes (recurring events must pass scope=series).",
                     *AgentConsolidatedTools.CALENDAR.selectors.toTypedArray(),
                 ),
-                "calendar_id" to string("create/batch_create 可写日历 ID；仅一个日历时可省略", 19),
-                "event_id" to string("read/update/delete 时的原始日程 ID", 36),
-                "title" to string("create(必填)/update 时的日程标题", 200),
-                "start_time" to string("带偏移 ISO 8601 起始时间（search 窗口或 create/update）", 64),
-                "end_time" to string("带偏移 ISO 8601 结束时间（search 窗口或 create/update）", 64),
-                "timezone" to string("IANA 时区，如 Asia/Shanghai", 80),
-                "all_day" to boolean("是否全天事件"),
-                "location" to string("地点", 500),
-                "description" to string("说明", 8_000),
+                "calendar_id" to string("Writable calendar ID for create/batch_create; may be omitted if there is only one calendar", 19),
+                "event_id" to string("Original event ID for read/update/delete", 36),
+                "title" to string("Event title for create (required)/update", 200),
+                "start_time" to string("ISO 8601 start time with offset (search window or create/update)", 64),
+                "end_time" to string("ISO 8601 end time with offset (search window or create/update)", 64),
+                "timezone" to string("IANA timezone, for example Asia/Shanghai", 80),
+                "all_day" to boolean("Whether this is an all-day event"),
+                "location" to string("Location", 500),
+                "description" to string("Description", 8_000),
                 "reminder_minutes" to JSONObject()
                     .put("type", "array")
-                    .put("items", integer("提前提醒分钟数", 0, 40_320))
+                    .put("items", integer("Minutes before the event to remind", 0, 40_320))
                     .put("maxItems", 5)
-                    .put("description", "create/update 提前提醒分钟数列表"),
+                    .put("description", "Reminder lead times in minutes for create/update"),
                 "events" to JSONObject()
                     .put("type", "array")
                     .put("minItems", 1)
                     .put("maxItems", 30)
                     .put("items", batchItemSchema)
-                    .put("description", "batch_create 时的日程列表（最多 30 条）"),
-                "scope" to enumString("delete 时的删除范围；重复事件须为 series", "event", "series"),
-                "query" to string("search 时的可选关键词", 200),
-                "limit" to integer("search 最多返回条数", 1, 30),
-                "offset" to integer("search 分页起点", 0, 10_000),
-                "sort" to enumString("search 排序方式", "newest", "oldest"),
+                    .put("description", "Event list for batch_create (at most 30)"),
+                "scope" to enumString("Delete scope for delete; recurring events must use series", "event", "series"),
+                "query" to string("Optional keyword for search", 200),
+                "limit" to integer("Maximum number of search results", 1, 30),
+                "offset" to integer("Search pagination start", 0, 10_000),
+                "sort" to enumString("Search sort order", "newest", "oldest"),
             ),
             "action",
         )
@@ -186,114 +186,114 @@ internal object AgentDeviceToolCatalog {
 
     private fun alarmSchema(): JSONObject = strictFunction(
         name = AgentConsolidatedTools.ALARM.name,
-        description = "直接管理时钟闹钟与计时器，不用 GUI。涉及相对时间时先调 get_current_context 换算本地时间；" +
-            "修改/开关/删除须先通过 list_alarms 获取精确 alarm_id，不按模糊时间匹配；系统不接受直达创建时可能只打开时钟页面。",
+        description = "Manage clock alarms and timers directly without the GUI. When relative time is involved, call get_current_context first to convert to local time. " +
+            "Update/toggle/delete must first obtain an exact alarm_id via list_alarms; do not match by a fuzzy time. If the system does not accept a direct create, it may only open the clock page.",
         properties = properties(
             "action" to enumString(
-                "动作：list_alarms 查看闹钟列表；list_timers 查看运行/暂停中的计时器；" +
-                    "create_alarm 新建闹钟(hour+minute)；create_timer 新建计时器(duration_seconds)；" +
-                    "update_time 改时(alarm_id+hour+minute)；set_enabled 开关(alarm_id+enabled)；delete 删除(alarm_id)。",
+                "Action: list_alarms lists alarms; list_timers lists running or paused timers; " +
+                    "create_alarm creates an alarm (hour+minute); create_timer creates a timer (duration_seconds); " +
+                    "update_time changes time (alarm_id+hour+minute); set_enabled toggles (alarm_id+enabled); delete deletes (alarm_id).",
                 *AgentConsolidatedTools.ALARM.selectors.toTypedArray(),
             ),
-            "alarm_id" to string("update_time/set_enabled/delete 时的原始闹钟 ID", 36),
-            "hour" to integer("本地小时 0–23（create_alarm/update_time 必填，list_alarms 可选筛选）", 0, 23),
-            "minute" to integer("分钟 0–59（create_alarm/update_time 必填，list_alarms 可选筛选）", 0, 59),
-            "label" to string("create_alarm/create_timer 时的标签，最多 100 字", 100),
+            "alarm_id" to string("Original alarm ID for update_time/set_enabled/delete", 36),
+            "hour" to integer("Local hour 0–23 (required for create_alarm/update_time; optional filter for list_alarms)", 0, 23),
+            "minute" to integer("Minute 0–59 (required for create_alarm/update_time; optional filter for list_alarms)", 0, 59),
+            "label" to string("Label for create_alarm/create_timer, at most 100 characters", 100),
             "repeat_days" to stringArray(
-                "create_alarm 重复星期；省略表示仅下一次",
+                "Repeat weekdays for create_alarm; omit to fire only the next occurrence",
                 "mon", "tue", "wed", "thu", "fri", "sat", "sun",
             ),
-            "vibrate" to boolean("create_alarm 是否振动，默认 true"),
-            "duration_seconds" to integer("create_timer 计时秒数，1 到 86400", 1, 86_400),
-            "enabled" to boolean("set_enabled 目标开关状态"),
-            "enabled_only" to boolean("list_alarms 是否只返回已启用闹钟，默认 true"),
-            "query" to string("list_alarms 可选标签关键词", 200),
-            "offset" to integer("list_alarms 分页起点", 0, 10_000),
-            "limit" to integer("list_alarms/list_timers 最多返回数量，默认 20", 1, 50),
+            "vibrate" to boolean("Whether create_alarm should vibrate; default true"),
+            "duration_seconds" to integer("Timer duration in seconds for create_timer, 1 to 86400", 1, 86_400),
+            "enabled" to boolean("Target enabled state for set_enabled"),
+            "enabled_only" to boolean("Whether list_alarms should return only enabled alarms; default true"),
+            "query" to string("Optional label keyword for list_alarms", 200),
+            "offset" to integer("Pagination start for list_alarms", 0, 10_000),
+            "limit" to integer("Maximum results for list_alarms/list_timers; default 20", 1, 50),
         ),
         "action",
     )
 
     private fun noteSchema(): JSONObject = strictFunction(
         name = AgentConsolidatedTools.NOTE.name,
-        description = "管理 ColorOS 系统便签。search 优先原始来源，不可读时回退历史索引（需最新状态传 current_only=true）；" +
-            "read/delete 须使用原始 note_id UUID，不得使用历史索引 ref；create 未确认时勿重复创建；delete 为移入回收站。",
+        description = "Manage ColorOS system notes. search prefers the original source and falls back to the historical index when unreadable (pass current_only=true when the latest state is required). " +
+            "read/delete must use the original note_id UUID, never a historical index ref. If create is unconfirmed, do not create again. delete moves the note to the trash.",
         properties = properties(
             "action" to enumString(
-                "动作：search 检索便签；read 按 note_id 读正文；create 创建便签(content)；delete 按 note_id 移入回收站。",
+                "Action: search finds notes; read reads content by note_id; create creates a note (content); delete moves a note to the trash by note_id.",
                 *AgentConsolidatedTools.NOTE.selectors.toTypedArray(),
             ),
-            "note_id" to string("read/delete 时的原始便签 UUID", 36),
-            "title" to string("create 时的可选标题", 200),
-            "content" to string("create 时的便签正文", 20_000),
-            "query" to string("search 时的可选关键词", 200),
-            "start_time" to string("search 包含的起始时间，带偏移 ISO 8601", 64),
-            "end_time" to string("search 不包含的结束时间，带偏移 ISO 8601", 64),
-            "limit" to integer("search 最多返回条数", 1, 30),
-            "offset" to integer("search 分页起点", 0, 10_000),
-            "sort" to enumString("search 排序方式", "newest", "oldest"),
-            "current_only" to boolean("search 时仅使用当前原始便签来源，不回退历史索引"),
+            "note_id" to string("Original note UUID for read/delete", 36),
+            "title" to string("Optional title for create", 200),
+            "content" to string("Note body for create", 20_000),
+            "query" to string("Optional keyword for search", 200),
+            "start_time" to string("Inclusive start time for search, ISO 8601 with offset", 64),
+            "end_time" to string("Exclusive end time for search, ISO 8601 with offset", 64),
+            "limit" to integer("Maximum number of search results", 1, 30),
+            "offset" to integer("Search pagination start", 0, 10_000),
+            "sort" to enumString("Search sort order", "newest", "oldest"),
+            "current_only" to boolean("For search, use only the current original note source and do not fall back to the historical index"),
         ),
         "action",
     )
 
     private fun personalSearchSchema(): JSONObject = strictFunction(
         name = AgentConsolidatedTools.PERSONAL_SEARCH.name,
-        description = "检索手机多源个人数据（按 source 选择数据源）。通知类：notification_history 查近 7 天全部通知历史" +
-            "（含已划掉，了解近期消息优先），active_notifications 仅查此刻状态栏残留。" +
-            "历史索引源返回 ref 可传给 read_personal_item 读详情；不读取 Agent 的 MEMORY.md（用 memory_get），日程和便签请用 calendar/note。",
+        description = "Search multi-source personal data on the phone (choose the source with source). Notifications: notification_history searches all notification history from the last 7 days " +
+            "(including dismissed items; prefer this for recent messages); active_notifications searches only notifications currently remaining in the status bar. " +
+            "Historical index sources return a ref that can be passed to read_personal_item for details. This does not read the Agent MEMORY.md (use memory_get); use calendar/note for events and notes.",
         properties = properties(
             "source" to enumString(
-                "数据源：notification_history 近7天通知历史；active_notifications 当前状态栏通知；messages 短信；contacts 联系人；" +
-                    "call_history 通话；media 相册图片（match=content 按图意查历史，不读图片本身）；audio 音频；recordings 媒体库录音；" +
-                    "files 共享文件（match=content 查内容索引）；downloads 下载；clipboard_history 剪贴板；" +
-                    "qq_chat_images/wechat_chat_images 聊天图片缓存；coloros_recordings/recording_summaries ColorOS 录音与转写摘要；" +
-                    "system_memories 小布记忆；saved_places 收藏地点；personal_orders 订单（外卖/快递/票券）；" +
-                    "bills 账单；todos/calendar_todos 待办；memory_collections 记忆合集；daily_events 生活事件；flights/hotels/trains 行程预订。",
+                "Data source: notification_history last-7-day notification history; active_notifications current status-bar notifications; messages SMS; contacts contacts; " +
+                    "call_history calls; media gallery images (match=content searches historical image meaning and does not read the image itself); audio audio; recordings media-library recordings; " +
+                    "files shared files (match=content searches the content index); downloads downloads; clipboard_history clipboard; " +
+                    "qq_chat_images/wechat_chat_images chat image caches; coloros_recordings/recording_summaries ColorOS recordings and transcript summaries; " +
+                    "system_memories Xiaobu memories; saved_places saved places; personal_orders orders (food delivery/parcels/tickets); " +
+                    "bills bills; todos/calendar_todos to-dos; memory_collections memory collections; daily_events life events; flights/hotels/trains itinerary bookings.",
                 *AgentConsolidatedTools.PERSONAL_SEARCH.selectors.toTypedArray(),
             ),
-            "query" to string("可选关键词", 200),
-            "package_name" to string("notification_history/active_notifications 时的可选精确包名过滤", 255),
-            "max_age_hours" to integer("notification_history 回溯小时数，默认 24", 1, 168),
-            "start_time" to string("包含的起始时间，带偏移 ISO 8601（适用于支持时间筛选的数据源）", 64),
-            "end_time" to string("不包含的结束时间，带偏移 ISO 8601", 64),
-            "limit" to integer("最多返回条数", 1, 50),
-            "offset" to integer("分页起点（支持分页的索引源）", 0, 10_000),
-            "sort" to enumString("排序方式（支持排序的索引源）", "newest", "oldest"),
-            "match" to enumString("media/files 时 name 查当前文件名，content 查历史内容索引", "name", "content"),
+            "query" to string("Optional keyword", 200),
+            "package_name" to string("Optional exact package-name filter for notification_history/active_notifications", 255),
+            "max_age_hours" to integer("Lookback hours for notification_history; default 24", 1, 168),
+            "start_time" to string("Inclusive start time, ISO 8601 with offset (for sources that support time filters)", 64),
+            "end_time" to string("Exclusive end time, ISO 8601 with offset", 64),
+            "limit" to integer("Maximum number of results", 1, 50),
+            "offset" to integer("Pagination start (for index sources that support paging)", 0, 10_000),
+            "sort" to enumString("Sort order (for index sources that support sorting)", "newest", "oldest"),
+            "match" to enumString("For media/files, name searches the current filename and content searches the historical content index", "name", "content"),
         ),
         "source",
     )
 
     private fun personalActivitySchema(): JSONObject = strictFunction(
         name = AgentConsolidatedTools.PERSONAL_ACTIVITY.name,
-        description = "读取手机个人活动统计、健康汇总、最近位置或当前设备环境状态。",
+        description = "Read phone personal activity stats, health summaries, recent location, or current device environment state.",
         properties = properties(
             "kind" to enumString(
-                "类型：app_usage 按前台时长汇总应用使用；recent_apps 最近打开应用时间顺序；" +
-                    "health 步数/睡眠/运动/心率/体重/血氧汇总；location 系统已有最近位置（不主动唤醒 GPS）；" +
-                    "environment 锁屏/勿扰/铃声/音频输出与外接显示器。",
+                "Type: app_usage summarizes app usage by foreground duration; recent_apps recently opened apps in time order; " +
+                    "health steps/sleep/exercise/heart rate/weight/blood oxygen summary; location the system's existing recent location (does not wake GPS); " +
+                    "environment lock screen/Do Not Disturb/ringer/audio output and external displays.",
                 *AgentConsolidatedTools.PERSONAL_ACTIVITY.selectors.toTypedArray(),
             ),
-            "max_age_hours" to integer("app_usage/recent_apps 回溯小时数，默认 24", 1, 168),
-            "package_name" to string("recent_apps 可选精确包名过滤", 255),
-            "days" to integer("health 汇总最近天数，默认 7", 1, 30),
-            "limit" to integer("app_usage/recent_apps 最多返回数量，默认 20", 1, 50),
+            "max_age_hours" to integer("Lookback hours for app_usage/recent_apps; default 24", 1, 168),
+            "package_name" to string("Optional exact package-name filter for recent_apps", 255),
+            "days" to integer("Number of recent days for the health summary; default 7", 1, 30),
+            "limit" to integer("Maximum results for app_usage/recent_apps; default 20", 1, 50),
         ),
         "kind",
     )
 
     private fun readCredentialsSchema(): JSONObject = strictFunction(
         name = AgentConsolidatedTools.READ_CREDENTIALS.name,
-        description = "读取设备敏感凭据：最近短信中的 4–8 位验证码（不含完整正文），或手机已保存的 Wi‑Fi 名称与密码。",
+        description = "Read sensitive device credentials: a 4–8 digit verification code from recent SMS (full message body not included), or Wi-Fi names and passwords saved on the phone.",
         properties = properties(
             "kind" to enumString(
-                "类型：sms_code 提取最近短信验证码；wifi 读取已保存 Wi‑Fi 密码。",
+                "Type: sms_code extracts a verification code from recent SMS; wifi reads saved Wi-Fi passwords.",
                 *AgentConsolidatedTools.READ_CREDENTIALS.selectors.toTypedArray(),
             ),
-            "max_age_minutes" to integer("kind=sms_code 时检查多少分钟内的短信，默认 10", 1, 1_440),
-            "ssid" to string("kind=wifi 时可选精确 Wi‑Fi 名称", 128),
-            "limit" to integer("kind=wifi 时最多返回数量，默认 20", 1, 50),
+            "max_age_minutes" to integer("How many minutes of SMS to check when kind=sms_code; default 10", 1, 1_440),
+            "ssid" to string("Optional exact Wi-Fi name when kind=wifi", 128),
+            "limit" to integer("Maximum results when kind=wifi; default 20", 1, 50),
         ),
         "kind",
     )
@@ -327,7 +327,7 @@ internal object AgentDeviceToolCatalog {
         JSONObject().put("type", "boolean").put("description", description)
 
     private fun userId(): JSONObject =
-        integer("Android 用户编号，默认 Eta 所属用户；其他用户或工作资料返回 USER_SCOPE_UNSUPPORTED", 0, Int.MAX_VALUE)
+        integer("Android user ID; defaults to the user Eta belongs to. Other users or work profiles return USER_SCOPE_UNSUPPORTED", 0, Int.MAX_VALUE)
 
     private fun integer(description: String, minimum: Int, maximum: Int): JSONObject =
         JSONObject()

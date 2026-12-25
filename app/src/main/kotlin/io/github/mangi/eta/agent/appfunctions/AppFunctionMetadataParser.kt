@@ -240,7 +240,7 @@ internal object AppFunctionMetadataParser {
                 functionId = functionId,
                 source = "shell",
                 errorCode = mappedCode,
-                errorMessage = sanitizeErrorMessage(combinedError.ifEmpty { "AppFunction 执行失败（exit=$exitCode）" }),
+                errorMessage = sanitizeErrorMessage(combinedError.ifEmpty { "AppFunction execution failed (exit=$exitCode)" }),
             )
         }
 

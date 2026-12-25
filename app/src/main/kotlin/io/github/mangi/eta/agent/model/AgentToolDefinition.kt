@@ -15,7 +15,7 @@ internal data class AgentToolDefinition(
     private val parametersJson: String = DEFAULT_OBJECT_SCHEMA_JSON,
 ) {
     init {
-        require(name.isNotBlank()) { "工具名称不能为空" }
+        require(name.isNotBlank()) { "Tool name cannot be empty" }
     }
 
     fun parametersObject(): JSONObject = JSONObject(parametersJson)

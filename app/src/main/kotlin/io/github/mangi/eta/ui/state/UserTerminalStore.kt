@@ -632,7 +632,7 @@ internal fun appendTerminalBlockOutput(
     maxChars: Int = UserTerminalStore.MAX_BLOCK_OUTPUT_CHARS,
 ): TerminalBlockUi {
     if (chunk.isEmpty()) return block
-    require(maxChars > 0) { "maxChars 必须为正" }
+    require(maxChars > 0) { "maxChars must be positive" }
     val combined = block.output + chunk
     if (combined.length <= maxChars) {
         return block.copy(

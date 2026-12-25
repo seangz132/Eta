@@ -36,6 +36,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 internal fun SpeechConnectionSection(store: SpeechSettingsStore, synthesis: Boolean) {
     if (!synthesis) {
         when (store.settings.asr) {
+            AsrProvider.ANDROID_NATIVE -> SpeechNote(stringResource(R.string.speech_native_connection_note))
             AsrProvider.MIMO -> MimoAsrConnectionSection(store)
             AsrProvider.DEEPSEEK -> DeepSeekAsrConnectionSection(store)
             AsrProvider.OPENAI_COMPATIBLE -> OpenAiAsrConnectionSection(store)
@@ -46,6 +47,7 @@ internal fun SpeechConnectionSection(store: SpeechSettingsStore, synthesis: Bool
     }
     when (store.settings.tts) {
         TtsProvider.NONE -> Unit
+        TtsProvider.ANDROID_NATIVE -> SpeechNote(stringResource(R.string.speech_tts_note_android_native))
         TtsProvider.QWEN, TtsProvider.DOUBAO -> QwenDoubaoConnectionSection(store, synthesis = true)
         TtsProvider.GEMINI -> GeminiConnectionSection(store)
         TtsProvider.MINIMAX -> MiniMaxConnectionSection(store)

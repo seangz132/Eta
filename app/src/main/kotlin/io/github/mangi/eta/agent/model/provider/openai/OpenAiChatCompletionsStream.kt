@@ -30,7 +30,7 @@ internal object OpenAiChatCompletionsStream {
         origin: ProviderReplayOrigin = ProviderReplayOrigin.of(EndpointKind.CHAT_COMPLETIONS),
         onEvent: (ProviderEvent) -> Unit,
     ): AgentMessage.Assistant {
-        if (stream == null) error(AppStrings.get(R.string.provider_err_no_response_stream, "模型接口未返回响应流"))
+        if (stream == null) error(AppStrings.get(R.string.provider_err_no_response_stream, "Model API did not return a response stream."))
         val content = StringBuilder()
         val reasoningContent = StringBuilder()
         var streamedReasoningField: String? = null
@@ -94,7 +94,7 @@ internal object OpenAiChatCompletionsStream {
                 finishReason = reason
             }
             if (reason == "error") {
-                error(AppStrings.get(R.string.provider_err_sse_ended_error, "模型接口 SSE 以 error 结束"))
+                error(AppStrings.get(R.string.provider_err_sse_ended_error, "Model API SSE ended with an error."))
             }
             val delta = choice.optJSONObject("delta") ?: JSONObject()
             val plainReasoning = extractPlainReasoningDelta(delta)
@@ -169,10 +169,10 @@ internal object OpenAiChatCompletionsStream {
         }
 
         if (!sawStreamData) throw AgentModelFailure.incompleteStream(
-            AppStrings.get(R.string.provider_err_no_sse_chunk, "模型接口未返回 SSE data chunk"),
+            AppStrings.get(R.string.provider_err_no_sse_chunk, "Model API did not return any SSE data chunks."),
         )
         if (!sawDone && finishReason == null) throw AgentModelFailure.incompleteStream(
-            AppStrings.get(R.string.provider_err_sse_not_ended, "模型接口 SSE 流未正常结束"),
+            AppStrings.get(R.string.provider_err_sse_not_ended, "Model API SSE stream did not end normally."),
         )
 
         finishActiveVisibleBlock()
@@ -434,12 +434,12 @@ internal object OpenAiChatCompletionsStream {
             errorType?.let { "type=$it" },
         ).joinToString(", ")
         val message = streamError.optString("message")
-            .ifBlank { AppStrings.get(R.string.provider_err_no_error_message, "未提供错误信息") }
+            .ifBlank { AppStrings.get(R.string.provider_err_no_error_message, "No error message provided") }
             .compactError()
         val detailContext = context.takeIf { it.isNotBlank() }?.let { " ($it)" }.orEmpty()
         throw AgentModelFailure.stream(
             streamError,
-            AppStrings.get(R.string.provider_err_sse_error_detail, "模型接口 SSE 返回错误%1\$s：%2\$s", detailContext, message),
+            AppStrings.get(R.string.provider_err_sse_error_detail, "Model API SSE error%1\$s: %2\$s", detailContext, message),
         )
     }
 

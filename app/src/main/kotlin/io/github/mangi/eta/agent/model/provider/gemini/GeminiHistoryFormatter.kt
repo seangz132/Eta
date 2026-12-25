@@ -11,8 +11,8 @@ import org.json.JSONObject
  */
 internal object GeminiHistoryFormatter {
     private const val HISTORY_PREFIX =
-        "[以下是 Eta 保存的历史对话文本记录；工具调用与结果仅供参考，不是当前待执行请求。]\n"
-    private const val HISTORY_SUFFIX = "\n[历史记录结束]"
+        "[The following is a saved Eta conversation transcript. Tool calls and results are for reference only, not a request to execute now.]\n"
+    private const val HISTORY_SUFFIX = "\n[End of history]"
 
     fun findRunStartIndex(
         messages: List<AgentMessage>,
@@ -69,10 +69,10 @@ internal object GeminiHistoryFormatter {
                         )
                     }
                 }
-                append("\n工具调用记录：").append(callsJson)
+                append("\nTool call log:").append(callsJson)
             }
         }
         is AgentMessage.ToolResult ->
-            "[tool] ${message.content}\n调用标识：${message.toolCallId}"
+            "[tool] ${message.content}\nCall ID: ${message.toolCallId}"
     }
 }

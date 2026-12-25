@@ -109,7 +109,7 @@ private fun failureLabels(): Set<String> = setOf(
     "失败",
     "失敗",
     "Failed",
-    AppStrings.get(R.string.workstep_failure_label, "失败"),
+    AppStrings.get(R.string.workstep_failure_label, "Failed"),
 )
 
 private fun failurePrefixes(): List<String> = failureLabels().map { "$it · " }
@@ -120,15 +120,15 @@ private fun trivialSuccessLabels(): Set<String> = setOf(
     "執行完成",
     "Done",
     "Completed",
-    AppStrings.get(R.string.workstep_success_label, "完成"),
-    AppStrings.get(R.string.workstep_exec_done_label, "执行完成"),
+    AppStrings.get(R.string.workstep_success_label, "Done"),
+    AppStrings.get(R.string.workstep_exec_done_label, "Completed"),
 )
 
 private fun successPrefixes(): List<String> = listOf(
     "完成 · ",
     "Done · ",
     "Completed · ",
-    "${AppStrings.get(R.string.workstep_success_label, "完成")} · ",
+    "${AppStrings.get(R.string.workstep_success_label, "Done")} · ",
 ).distinct()
 
 // 与 Runtime 侧结果摘要的固定格式对应，同时兼容历史多语言持久化记录。

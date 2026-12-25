@@ -34,8 +34,8 @@ internal object ColorOsMemoryHooks {
             if (providerClass == null) {
                 hooks.missing(
                     id = "coloros-memory.provider-call",
-                    description = "小布记忆 DataShareProvider.call",
-                    detail = "未找到小布记忆 DataShareProvider，跳过系统记忆桥接",
+                    description = "Breeno Memory DataShareProvider.call",
+                    detail = "Breeno Memory DataShareProvider not found; skipping system memory bridge",
                 )
                 return@install
             }
@@ -49,8 +49,8 @@ internal object ColorOsMemoryHooks {
             if (callMethod == null) {
                 hooks.missing(
                     id = "coloros-memory.provider-call",
-                    description = "小布记忆 DataShareProvider.call",
-                    detail = "未找到 DataShareProvider.call(String,String,Bundle)",
+                    description = "Breeno Memory DataShareProvider.call",
+                    detail = "DataShareProvider.call(String,String,Bundle) not found",
                 )
                 return@install
             }
@@ -65,14 +65,14 @@ internal object ColorOsMemoryHooks {
             if (hostDatabase == null) {
                 hooks.missing(
                     id = "coloros-memory.database-connection",
-                    description = "小布记忆加密数据库连接",
-                    detail = "小布记忆加密连接未就绪，请检查前面的 DexKit 加载与目标定位日志",
+                    description = "Breeno Memory encrypted database connection",
+                    detail = "Breeno Memory encrypted connection is not ready; check earlier DexKit load and target-location logs",
                 )
             }
             hooks.intercept(
                 id = "coloros-memory.provider-call",
                 executable = callMethod,
-                description = "小布记忆进程内只读查询桥",
+                description = "Breeno Memory in-process read-only query bridge",
             ) { chain ->
                 val method = chain.args.getOrNull(0) as? String
                 if (method != ColorOsMemoryBridgeProtocol.METHOD) {
@@ -95,16 +95,16 @@ internal object ColorOsMemoryHooks {
         logger: ModuleLogger,
     ): Bundle {
         if (Binder.getCallingUid() != ROOT_UID) {
-            return response(error("COLOROS_MEMORY_HOOK_CALLER_REJECTED", "系统记忆查询调用方无权限"))
+            return response(error("COLOROS_MEMORY_HOOK_CALLER_REJECTED", "System memory query caller is not authorized"))
         }
         val request = encodedRequest
             ?.let(ColorOsMemoryBridgeProtocol::decodeRequest)
-            ?: return response(error("COLOROS_MEMORY_HOOK_REQUEST_INVALID", "系统记忆查询参数无效"))
+            ?: return response(error("COLOROS_MEMORY_HOOK_REQUEST_INVALID", "System memory query parameters are invalid"))
         val context = provider?.context
-            ?: return response(error("COLOROS_MEMORY_HOOK_CONTEXT_UNAVAILABLE", "小布记忆上下文不可用"))
+            ?: return response(error("COLOROS_MEMORY_HOOK_CONTEXT_UNAVAILABLE", "Breeno Memory context unavailable"))
         val databaseFile = context.getDatabasePath(ColorOsMemoryBridgeProtocol.DATABASE_NAME)
         if (!databaseFile.isFile) {
-            return response(error("COLOROS_MEMORY_DATABASE_MISSING", "小布记忆数据库不存在"))
+            return response(error("COLOROS_MEMORY_DATABASE_MISSING", "Breeno Memory database does not exist"))
         }
         val identity = Binder.clearCallingIdentity()
         val content = try {
@@ -117,20 +117,20 @@ internal object ColorOsMemoryHooks {
                     ColorOsMemoryDatabaseQuery.execute(database, request.operation, request.args)
                 }
             } else if (hostDatabase == null) {
-                error("COLOROS_MEMORY_HOST_DATABASE_UNAVAILABLE", "当前加密记忆数据库连接暂不受支持")
+                error("COLOROS_MEMORY_HOST_DATABASE_UNAVAILABLE", "This encrypted memory database connection is not supported yet")
             } else {
                 val database = hostDatabase.current(databaseFile)
                 if (database == null) {
-                    error("COLOROS_MEMORY_DATABASE_NOT_READY", "小布记忆数据库尚未就绪，请打开小布记忆后重试")
+                    error("COLOROS_MEMORY_DATABASE_NOT_READY", "Breeno Memory database is not ready; open Breeno Memory and retry")
                 } else {
                     ColorOsMemoryDatabaseQuery.execute(database, request.operation, request.args)
                 }
             }
         } catch (exception: Exception) {
             logger.warnThrottled("coloros_memory_query_failed") {
-                "小布记忆进程内查询失败: type=${exception.safeLogType()}"
+                "Breeno Memory in-process query failed: type=${exception.safeLogType()}"
             }
-            error("COLOROS_MEMORY_HOOK_QUERY_FAILED", "小布记忆进程内查询失败")
+            error("COLOROS_MEMORY_HOOK_QUERY_FAILED", "Breeno Memory in-process query failed")
         } finally {
             Binder.restoreCallingIdentity(identity)
         }
@@ -141,7 +141,7 @@ internal object ColorOsMemoryHooks {
         val encoded = runCatching { ColorOsMemoryBridgeProtocol.encodeResponse(content) }
             .getOrElse {
                 ColorOsMemoryBridgeProtocol.encodeResponse(
-                    error("COLOROS_MEMORY_HOOK_RESULT_TOO_LARGE", "系统记忆查询结果过大"),
+                    error("COLOROS_MEMORY_HOOK_RESULT_TOO_LARGE", "System memory query result is too large"),
                 )
             }
         return Bundle().apply {

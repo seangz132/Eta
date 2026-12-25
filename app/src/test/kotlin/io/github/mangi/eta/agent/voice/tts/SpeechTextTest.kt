@@ -199,7 +199,7 @@ class SpeechTextTest {
 
         var offset = 0
         for ((number, item) in listOf(3 to "先备份", 4 to "再更新", 5 to "最后检查")) {
-            val marker = Regex("(?<!\\d)$number(?!\\d)\\s*(?:项|步)?\\s*[:：、.)]?\\s*${Regex.escape(item)}")
+            val marker = Regex("(?i)\"?Item\\s+$number:\\s*\"?\\s*${Regex.escape(item)}")
             val match = marker.find(text, startIndex = offset)
             assertNotNull("Expected item $number before '$item' in '$text'", match)
             offset = match!!.range.last + 1
@@ -214,7 +214,7 @@ class SpeechTextTest {
             - 不要更改权限
         """.trimIndent())
 
-        assertInOrder(text, "已完成：完成备份", "未完成：尚未更新", "已完成：已核对", "不要更改权限")
+        assertInOrder(text, "\"Completed: \"完成备份", "\"Incomplete: \"尚未更新", "\"Completed: \"已核对", "不要更改权限")
         assertFalse(text.contains("[x]"))
         assertFalse(text.contains("[ ]"))
         assertFalse(text.contains("[X]"))
@@ -232,7 +232,7 @@ class SpeechTextTest {
     }
 
     private fun assertInOrder(text: String, vararg expected: String) {
-        fun compact(value: String) = value.replace(Regex("\\s+"), "").replace(':', '：')
+        fun compact(value: String) = value.replace(Regex("[\\s\"]+"), "").replace('：', ':')
         val actual = compact(text)
         var offset = 0
         for (part in expected) {

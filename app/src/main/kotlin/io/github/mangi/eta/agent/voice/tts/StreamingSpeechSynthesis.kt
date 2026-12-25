@@ -42,14 +42,14 @@ internal suspend fun streamSpeech(
         TtsProvider.QWEN -> streamQwen(settings, credentials, chunks, onAudio)
         TtsProvider.DOUBAO -> streamDoubao(settings, credentials, chunks, onAudio)
         TtsProvider.DEEPSEEK -> streamDeepSeekSpeech(settings.deepseekTts, credentials.deepseekTts, chunks, onAudio)
-        TtsProvider.NONE -> throw SpeechFailure(
+        TtsProvider.NONE, TtsProvider.ANDROID_NATIVE -> throw SpeechFailure(
             SpeechErrorCode.CONFIGURATION,
-            AppStrings.get(R.string.voice_i18n_tts_provider_not_selected, "请先选择语音播报服务"),
+            AppStrings.get(R.string.voice_i18n_tts_provider_not_selected, "Choose a spoken-answer service first"),
         )
         TtsProvider.GEMINI, TtsProvider.MINIMAX, TtsProvider.MIMO, TtsProvider.OPENAI_COMPATIBLE ->
             throw SpeechFailure(
                 SpeechErrorCode.CONFIGURATION,
-                AppStrings.get(R.string.voice_i18n_tts_uses_segmented_streaming, "当前语音服务使用逐段流式合成"),
+                AppStrings.get(R.string.voice_i18n_tts_uses_segmented_streaming, "The current speech service uses segmented streaming synthesis"),
             )
     }
 }
@@ -59,7 +59,7 @@ internal fun qwenTtsStreamRequest(settings: SpeechSettings, key: String): Reques
     val streamModel = resolved.streamModelId?.takeIf { it.isNotBlank() }
         ?: throw SpeechFailure(
             SpeechErrorCode.CONFIGURATION,
-            AppStrings.get(R.string.voice_i18n_tts_uses_segmented_streaming, "当前语音服务使用逐段流式合成"),
+            AppStrings.get(R.string.voice_i18n_tts_uses_segmented_streaming, "The current speech service uses segmented streaming synthesis"),
         )
     val httpUrl = speechBaseUrl(settings.qwenTts.endpoint()).toHttpUrl().newBuilder()
         .addPathSegments("api-ws/v1/realtime")
@@ -104,20 +104,20 @@ private suspend fun streamQwen(
                     if (audioBytes == 0L) {
                         throw SpeechFailure(
                             SpeechErrorCode.PROTOCOL,
-                            AppStrings.get(R.string.voice_i18n_audio_incomplete, "语音音频不完整，请重试"),
+                            AppStrings.get(R.string.voice_i18n_audio_incomplete, "Speech audio is incomplete. Please try again."),
                         )
                     }
                     return@coroutineScope
                 }
                 "error" -> throw SpeechFailure(
                     SpeechErrorCode.SERVER,
-                    AppStrings.get(R.string.voice_i18n_qwen_tts_stream_failed, "千问语音合成失败，请检查模型权限和配置"),
+                    AppStrings.get(R.string.voice_i18n_qwen_tts_stream_failed, "Qwen speech synthesis failed. Check model permissions and configuration."),
                 )
             }
         }
         throw SpeechFailure(
             SpeechErrorCode.PROTOCOL,
-            AppStrings.get(R.string.voice_i18n_qwen_tts_connection_ended_early, "千问语音合成连接提前结束"),
+            AppStrings.get(R.string.voice_i18n_qwen_tts_connection_ended_early, "Qwen speech synthesis connection closed unexpectedly"),
         )
     }
 }
@@ -194,7 +194,7 @@ private suspend fun streamDoubao(
                         if (audioBytes == 0L) {
                             throw SpeechFailure(
                                 SpeechErrorCode.PROTOCOL,
-                                AppStrings.get(R.string.voice_i18n_audio_incomplete, "语音音频不完整，请重试"),
+                                AppStrings.get(R.string.voice_i18n_audio_incomplete, "Speech audio is incomplete. Please try again."),
                             )
                         }
                         return@coroutineScope
@@ -202,13 +202,13 @@ private suspend fun streamDoubao(
                     DoubaoTtsCodec.CONNECTION_FAILED, DoubaoTtsCodec.SESSION_FAILED ->
                         throw SpeechFailure(
                             SpeechErrorCode.SERVER,
-                            AppStrings.get(R.string.voice_i18n_doubao_tts_stream_failed, "豆包语音合成失败，请检查音色和服务配置"),
+                            AppStrings.get(R.string.voice_i18n_doubao_tts_stream_failed, "Doubao speech synthesis failed. Check the voice and service configuration."),
                         )
                 }
             }
             throw SpeechFailure(
                 SpeechErrorCode.PROTOCOL,
-                AppStrings.get(R.string.voice_i18n_doubao_tts_connection_ended_early, "豆包语音合成连接提前结束"),
+                AppStrings.get(R.string.voice_i18n_doubao_tts_connection_ended_early, "Doubao speech synthesis connection closed unexpectedly"),
             )
         } finally {
             sender.cancel()
@@ -221,7 +221,7 @@ private fun checkedAudio(total: Long, added: Int): Long {
     if (next > MAX_AUDIO_BYTES) {
         throw SpeechFailure(
             SpeechErrorCode.PROTOCOL,
-            AppStrings.get(R.string.voice_i18n_audio_format_or_length_invalid, "语音音频格式或长度无效"),
+            AppStrings.get(R.string.voice_i18n_audio_format_or_length_invalid, "Invalid speech audio format or length"),
         )
     }
     return next

@@ -106,6 +106,7 @@ internal object SpeechModelCatalog {
     )
 
     private val asrPresetsByProvider: Map<AsrProvider, List<AsrModelPreset>> = mapOf(
+        AsrProvider.ANDROID_NATIVE to emptyList(),
         AsrProvider.QWEN_REALTIME to listOf(
             AsrModelPreset(
                 id = DEFAULT_QWEN_ASR_REALTIME_MODEL,
@@ -178,6 +179,7 @@ internal object SpeechModelCatalog {
 
     private val ttsPresetsByProvider: Map<TtsProvider, List<TtsModelPreset>> = mapOf(
         TtsProvider.NONE to emptyList(),
+        TtsProvider.ANDROID_NATIVE to emptyList(),
         TtsProvider.QWEN to listOf(
             TtsModelPreset(
                 id = DEFAULT_QWEN_TTS_MODEL,
@@ -385,6 +387,10 @@ internal object SpeechModelCatalog {
     fun ttsPresets(provider: TtsProvider): List<TtsModelPreset> = ttsPresetsByProvider[provider].orEmpty()
 
     fun asrCapabilities(provider: AsrProvider): AsrCapabilities = when (provider) {
+        AsrProvider.ANDROID_NATIVE -> AsrCapabilities(
+            streaming = true,
+            supportsModelSelection = false,
+        )
         AsrProvider.QWEN_REALTIME -> AsrCapabilities(
             streaming = true,
             supportsModelSelection = true,
@@ -476,7 +482,7 @@ internal object SpeechModelCatalog {
                 val id = settings.mimoAsr.model.trim()
                 ResolvedAsrModel(settings.asr, presets.firstOrNull { it.id == id }, id, null, capabilities)
             }
-            AsrProvider.DEEPSEEK -> ResolvedAsrModel(settings.asr, null, "", null, capabilities)
+            AsrProvider.ANDROID_NATIVE, AsrProvider.DEEPSEEK -> ResolvedAsrModel(settings.asr, null, "", null, capabilities)
             AsrProvider.OPENAI_COMPATIBLE -> {
                 val id = settings.openaiAsr.model.trim()
                 ResolvedAsrModel(settings.asr, presets.firstOrNull { it.id == id }, id, null, capabilities)
@@ -489,6 +495,15 @@ internal object SpeechModelCatalog {
         return when (settings.tts) {
             TtsProvider.NONE -> ResolvedTtsModel(
                 provider = TtsProvider.NONE,
+                preset = null,
+                modelId = "",
+                streamModelId = null,
+                subModelId = null,
+                voiceGroup = "",
+                capabilities = TtsCapabilities(supportsModelSelection = false, supportsSessionStream = false),
+            )
+            TtsProvider.ANDROID_NATIVE -> ResolvedTtsModel(
+                provider = TtsProvider.ANDROID_NATIVE,
                 preset = null,
                 modelId = "",
                 streamModelId = null,
@@ -648,7 +663,7 @@ internal object SpeechModelCatalog {
                 ),
             )
             AsrProvider.MIMO -> settings.copy(mimoAsr = settings.mimoAsr.copy(model = trimmed))
-            AsrProvider.DEEPSEEK -> settings
+            AsrProvider.ANDROID_NATIVE, AsrProvider.DEEPSEEK -> settings
             AsrProvider.OPENAI_COMPATIBLE -> settings.copy(openaiAsr = settings.openaiAsr.copy(model = trimmed))
         }
     }
@@ -666,7 +681,7 @@ internal object SpeechModelCatalog {
         val before = resolveTts(settings)
         val trimmed = modelId.trim()
         val updated = when (settings.tts) {
-            TtsProvider.NONE, TtsProvider.DEEPSEEK -> settings
+            TtsProvider.NONE, TtsProvider.ANDROID_NATIVE, TtsProvider.DEEPSEEK -> settings
             TtsProvider.QWEN -> settings.copy(
                 qwenTts = settings.qwenTts.copy(
                     model = trimmed,
@@ -705,7 +720,7 @@ internal object SpeechModelCatalog {
     }
 
     fun voiceFor(settings: SpeechSettings, provider: TtsProvider): String = when (provider) {
-        TtsProvider.NONE -> ""
+        TtsProvider.NONE, TtsProvider.ANDROID_NATIVE -> ""
         TtsProvider.QWEN -> settings.qwenVoice
         TtsProvider.DOUBAO -> {
             val group = resolveTts(settings.copy(tts = TtsProvider.DOUBAO)).voiceGroup
@@ -719,7 +734,7 @@ internal object SpeechModelCatalog {
     }
 
     fun withVoice(settings: SpeechSettings, provider: TtsProvider, voice: String): SpeechSettings = when (provider) {
-        TtsProvider.NONE -> settings
+        TtsProvider.NONE, TtsProvider.ANDROID_NATIVE -> settings
         TtsProvider.QWEN -> settings.copy(qwenVoice = voice)
         TtsProvider.DOUBAO -> settings.copy(doubaoVoice = voice)
         TtsProvider.GEMINI -> settings.copy(geminiTts = settings.geminiTts.copy(voice = voice))

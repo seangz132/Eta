@@ -39,9 +39,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 
 internal class ImageGenCredentialsUnavailable : IllegalStateException(
-    AppStrings.get(
-        R.string.imagegen_error_credentials_unavailable,
-        "AI 生图凭据暂时不可用，请重新填写并保存",
+    AppStrings.get(R.string.imagegen_error_credentials_unavailable, "AI image generation credentials are temporarily unavailable. Please re-enter and save.",
     ),
 )
 
@@ -92,7 +90,7 @@ internal object ImageGenSettingsRepository {
                 .putString(KEY_CREDENTIALS, Base64.getEncoder().encodeToString(encrypted))
                 .commit(),
         ) {
-            AppStrings.get(R.string.imagegen_error_credentials_save_failed, "AI 生图凭据保存失败")
+            AppStrings.get(R.string.imagegen_error_credentials_save_failed, "Failed to save AI image generation credentials")
         }
     }
 
@@ -118,7 +116,9 @@ internal object ImageGenSettingsRepository {
                                 (provider is OpenAiCompatibleProviderSetting || provider is CustomProviderSetting) &&
                                     (provider.baseUrl.contains("volces.com", ignoreCase = true) ||
                                         provider.name.contains("火山", ignoreCase = true) ||
-                                        provider.name.contains("豆包", ignoreCase = true))
+                                        provider.name.contains("豆包", ignoreCase = true) ||
+                                        provider.name.contains("Volcengine", ignoreCase = true) ||
+                                        provider.name.contains("Doubao", ignoreCase = true))
                             ImageGenBackend.SILICONFLOW ->
                                 ProviderSourceRegistry.resolve(provider) == ProviderSourceTypes.SILICONFLOW ||
                                     provider.baseUrl.contains("siliconflow", ignoreCase = true)
@@ -408,19 +408,17 @@ internal object ImageGenSettingsRepository {
     internal fun validateEndpointUrl(baseUrl: String): String? {
         val trimmed = baseUrl.trim()
         if (trimmed.isEmpty()) {
-            return AppStrings.get(R.string.imagegen_error_url_empty, "接口地址不能为空")
+            return AppStrings.get(R.string.imagegen_error_url_empty, "Endpoint URL cannot be empty")
         }
         val uri = runCatching { URI(trimmed) }.getOrNull()
-            ?: return AppStrings.get(R.string.imagegen_error_url_invalid, "接口地址格式无效")
+            ?: return AppStrings.get(R.string.imagegen_error_url_invalid, "Invalid endpoint URL format")
         val scheme = uri.scheme?.lowercase()
-            ?: return AppStrings.get(R.string.imagegen_error_url_missing_scheme, "接口地址缺少协议头（https://）")
+            ?: return AppStrings.get(R.string.imagegen_error_url_missing_scheme, "Endpoint URL is missing a scheme (https://)")
         val host = uri.host?.lowercase()?.takeIf { it.isNotBlank() }
-            ?: return AppStrings.get(R.string.imagegen_error_url_missing_host, "接口地址缺少有效主机名")
+            ?: return AppStrings.get(R.string.imagegen_error_url_missing_host, "Endpoint URL is missing a valid hostname")
         if (scheme == "https") return null
         if (scheme == "http" && isLocalOrPrivateHost(host)) return null
-        return AppStrings.get(
-            R.string.imagegen_error_url_https_required,
-            "携带 API Key 的公网接口必须使用 HTTPS 协议",
+        return AppStrings.get(R.string.imagegen_error_url_https_required, "Public endpoints with an API key must use HTTPS",
         )
     }
 

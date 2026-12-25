@@ -472,7 +472,7 @@ internal object SubagentSessionStore {
         if (startIndex <= 0) return history
         val notice = AgentModelClient.ConversationMessage(
             role = "user",
-            content = "[Eta 子智能体历史裁剪提示：更早的 $startIndex 条消息已超出保留窗口并省略，以下为最近保留的完整对话轮次。]",
+            content = "[Eta subagent history trim notice: the earlier $startIndex messages exceeded the retention window and were omitted. The remaining complete conversation turns follow.]",
         )
         return buildList(history.size - startIndex + 1) {
             add(notice)

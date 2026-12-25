@@ -10,6 +10,7 @@ import io.github.mangi.eta.agent.browser.BrowserSessionRegistry
 import io.github.mangi.eta.agent.mcp.server.McpServerHostSettingsRepository
 import io.github.mangi.eta.config.Prefs
 import io.github.mangi.eta.core.AppStrings
+import io.github.mangi.eta.data.repository.LanguageSettingsRepository
 import java.util.concurrent.CopyOnWriteArraySet
 
 /**
@@ -32,6 +33,7 @@ class EtaApp : Application(), XposedServiceHelper.OnServiceListener {
         super.onCreate()
         AppStrings.init(this)
         Prefs.initLocal(this)
+        LanguageSettingsRepository(this).ensureEnglishDefault()
         if (!AppProcessPolicy.shouldInitializeFullRuntime(Application.getProcessName(), packageName)) {
             return
         }

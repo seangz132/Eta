@@ -24,51 +24,51 @@ internal object ScheduledTaskUiFormatting {
 
     fun deliveryBadge(mode: ScheduledTaskDeliveryMode): String = when (mode) {
         ScheduledTaskDeliveryMode.ALWAYS ->
-            AppStrings.get(R.string.scheduled_delivery_badge_always, "每次通知")
+            AppStrings.get(R.string.scheduled_delivery_badge_always, "Notify every run")
         ScheduledTaskDeliveryMode.ON_CHANGE ->
-            AppStrings.get(R.string.scheduled_delivery_badge_on_change, "仅变动提醒")
+            AppStrings.get(R.string.scheduled_delivery_badge_on_change, "On change only")
         ScheduledTaskDeliveryMode.SILENT ->
-            AppStrings.get(R.string.scheduled_delivery_badge_silent, "静默归档")
+            AppStrings.get(R.string.scheduled_delivery_badge_silent, "Silent archive")
     }
 
     fun sessionModeLabel(mode: ScheduledTaskSessionMode): String = when (mode) {
         ScheduledTaskSessionMode.ISOLATED ->
-            AppStrings.get(R.string.scheduled_session_mode_isolated_label, "每次独立归档（不刷主聊天）")
+            AppStrings.get(R.string.scheduled_session_mode_isolated_label, "Isolated archive each run (off main chat)")
         ScheduledTaskSessionMode.DEDICATED ->
-            AppStrings.get(R.string.scheduled_session_mode_dedicated_label, "固定专属对话频道")
+            AppStrings.get(R.string.scheduled_session_mode_dedicated_label, "Dedicated conversation channel")
     }
 
     fun statusLabel(status: ScheduledTaskRunStatus?, runningNow: Boolean): String {
         if (runningNow || status == ScheduledTaskRunStatus.RUNNING) {
-            return AppStrings.get(R.string.scheduled_status_running, "运行中")
+            return AppStrings.get(R.string.scheduled_status_running, "Running")
         }
         return when (status) {
             ScheduledTaskRunStatus.DELIVERED ->
-                AppStrings.get(R.string.scheduled_status_delivered, "已送达")
+                AppStrings.get(R.string.scheduled_status_delivered, "Delivered")
             ScheduledTaskRunStatus.NO_CHANGE ->
-                AppStrings.get(R.string.scheduled_status_no_change, "无变化")
+                AppStrings.get(R.string.scheduled_status_no_change, "No change")
             ScheduledTaskRunStatus.SKIPPED ->
-                AppStrings.get(R.string.scheduled_status_skipped, "已跳过")
+                AppStrings.get(R.string.scheduled_status_skipped, "Skipped")
             ScheduledTaskRunStatus.FAILED ->
-                AppStrings.get(R.string.scheduled_status_failed, "执行失败")
+                AppStrings.get(R.string.scheduled_status_failed, "Failed")
             ScheduledTaskRunStatus.TIMEOUT ->
-                AppStrings.get(R.string.scheduled_status_timeout, "已超时")
+                AppStrings.get(R.string.scheduled_status_timeout, "Timed out")
             ScheduledTaskRunStatus.CANCELLED ->
-                AppStrings.get(R.string.scheduled_status_cancelled, "已停止")
+                AppStrings.get(R.string.scheduled_status_cancelled, "Stopped")
             ScheduledTaskRunStatus.RUNNING ->
-                AppStrings.get(R.string.scheduled_status_running, "运行中")
+                AppStrings.get(R.string.scheduled_status_running, "Running")
             null ->
-                AppStrings.get(R.string.scheduled_status_never_run, "尚未运行")
+                AppStrings.get(R.string.scheduled_status_never_run, "Not run yet")
         }
     }
 
     fun triggerSourceLabel(source: ScheduledTaskTriggerSource): String = when (source) {
         ScheduledTaskTriggerSource.SCHEDULE ->
-            AppStrings.get(R.string.scheduled_trigger_source_schedule, "定时触发")
+            AppStrings.get(R.string.scheduled_trigger_source_schedule, "Scheduled")
         ScheduledTaskTriggerSource.MANUAL ->
-            AppStrings.get(R.string.scheduled_trigger_source_manual, "手动试跑")
+            AppStrings.get(R.string.scheduled_trigger_source_manual, "Manual run")
         ScheduledTaskTriggerSource.MISFIRE_CATCHUP ->
-            AppStrings.get(R.string.scheduled_trigger_source_misfire_catchup, "延迟补跑")
+            AppStrings.get(R.string.scheduled_trigger_source_misfire_catchup, "Catch-up")
     }
 
     fun formatTimestamp(epochMs: Long?, nowMs: Long = System.currentTimeMillis()): String {
@@ -79,13 +79,11 @@ internal object ScheduledTaskUiFormatting {
         val hhmm = target.format(TIME_ONLY_FORMATTER)
         return when {
             target.toLocalDate() == nowDate ->
-                AppStrings.get(R.string.scheduled_timestamp_today, "今天 %1\$s", hhmm)
+                AppStrings.get(R.string.scheduled_timestamp_today, "Today %1\$s", hhmm)
             target.toLocalDate() == nowDate.minusDays(1) ->
-                AppStrings.get(R.string.scheduled_timestamp_yesterday, "昨天 %1\$s", hhmm)
+                AppStrings.get(R.string.scheduled_timestamp_yesterday, "Yesterday %1\$s", hhmm)
             else ->
-                AppStrings.get(
-                    R.string.scheduled_date_time_short,
-                    "%1\$d月%2\$d日 %3\$s",
+                AppStrings.get(R.string.scheduled_date_time_short, "%1\$d/%2\$d %3\$s",
                     target.monthValue,
                     target.dayOfMonth,
                     hhmm,
@@ -97,11 +95,9 @@ internal object ScheduledTaskUiFormatting {
         if (durationMs == null || durationMs < 0L) return ""
         val seconds = durationMs / 1000L
         return when {
-            seconds < 1L -> AppStrings.get(R.string.scheduled_duration_under_1s, "<1 秒")
-            seconds < 60L -> AppStrings.get(R.string.scheduled_duration_seconds, "%1\$d 秒", seconds)
-            else -> AppStrings.get(
-                R.string.scheduled_duration_minutes_seconds,
-                "%1\$d 分 %2\$d 秒",
+            seconds < 1L -> AppStrings.get(R.string.scheduled_duration_under_1s, "<1s")
+            seconds < 60L -> AppStrings.get(R.string.scheduled_duration_seconds, "%1\$ds", seconds)
+            else -> AppStrings.get(R.string.scheduled_duration_minutes_seconds, "%1\$dm %2\$ds",
                 seconds / 60,
                 seconds % 60,
             )

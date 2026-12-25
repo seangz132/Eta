@@ -329,7 +329,7 @@ internal data class SubagentActivitySnapshot(
                 readonly = readonly,
                 forked = forked,
                 status = STATUS_RUNNING,
-                currentAction = AppStrings.get(R.string.subagent_status_running, "正在运行…"),
+                currentAction = AppStrings.get(R.string.subagent_status_running, "Running…"),
             )
         }.getOrNull()
     }

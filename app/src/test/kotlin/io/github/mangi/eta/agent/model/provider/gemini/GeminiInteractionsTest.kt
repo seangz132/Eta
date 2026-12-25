@@ -240,7 +240,7 @@ class GeminiInteractionsTest {
             ),
         )
         assertEquals(2, input.length())
-        assertTrue(input.getJSONObject(0).getJSONArray("content").getJSONObject(0).getString("text").contains("历史对话文本记录"))
+        assertTrue(input.getJSONObject(0).getJSONArray("content").getJSONObject(0).getString("text").contains("saved Eta conversation transcript"))
         assertEquals("新问题", input.getJSONObject(1).getJSONArray("content").getJSONObject(0).getString("text"))
         assertFalse((0 until input.length()).any { input.getJSONObject(it).getString("type") == "function_call" })
 

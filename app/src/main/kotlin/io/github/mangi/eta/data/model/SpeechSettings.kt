@@ -20,10 +20,10 @@ internal const val DEFAULT_OPENAI_ASR_MODEL_ID = "gpt-transcribe"
 internal const val DEFAULT_OPENAI_TTS_MODEL_ID = "gpt-4o-mini-tts"
 
 @Serializable
-enum class AsrProvider { QWEN_REALTIME, QWEN_FLASH, QWEN_FILE, DOUBAO, MIMO, DEEPSEEK, OPENAI_COMPATIBLE }
+enum class AsrProvider { ANDROID_NATIVE, QWEN_REALTIME, QWEN_FLASH, QWEN_FILE, DOUBAO, MIMO, DEEPSEEK, OPENAI_COMPATIBLE }
 
 @Serializable
-enum class TtsProvider { NONE, QWEN, DOUBAO, GEMINI, MINIMAX, MIMO, DEEPSEEK, OPENAI_COMPATIBLE }
+enum class TtsProvider { NONE, ANDROID_NATIVE, QWEN, DOUBAO, GEMINI, MINIMAX, MIMO, DEEPSEEK, OPENAI_COMPATIBLE }
 
 @Serializable
 enum class SpeechRegion { BEIJING, SINGAPORE }
@@ -57,7 +57,7 @@ enum class MimoAsrLanguage(val apiId: String) {
 @Serializable
 data class MimoAsrConfig(
     val baseUrl: String = MIMO_SPEECH_BASE_URL,
-    val language: MimoAsrLanguage = MimoAsrLanguage.AUTO,
+    val language: MimoAsrLanguage = MimoAsrLanguage.ENGLISH,
     val model: String = DEFAULT_MIMO_ASR_MODEL_ID,
 )
 
@@ -175,7 +175,7 @@ data class OpenAiCompatibleAsrConfig(
     val baseUrl: String = OPENAI_SPEECH_BASE_URL,
     val model: String = DEFAULT_OPENAI_ASR_MODEL_ID,
     /** 可选 ISO-639-1 语言代码（如 zh、en）；留空由服务端自动检测。 */
-    val language: String = "",
+    val language: String = "en",
 )
 
 @Serializable
@@ -197,12 +197,12 @@ data class SpeechOssConfig(
 
 @Serializable
 data class SpeechSettings(
-    val asr: AsrProvider = AsrProvider.QWEN_REALTIME,
-    val tts: TtsProvider = TtsProvider.NONE,
+    val asr: AsrProvider = AsrProvider.ANDROID_NATIVE,
+    val tts: TtsProvider = TtsProvider.ANDROID_NATIVE,
     val autoSpeak: Boolean = false,
     /** 聊天页回答完成后自动朗读最终回答；与助手浮窗的自动播报分开保存。 */
     val chatAutoSpeak: Boolean = false,
-    val language: String = "",
+    val language: String = "en",
     val qwenAsr: QwenSpeechConfig = QwenSpeechConfig(),
     val qwenTts: QwenSpeechConfig = QwenSpeechConfig(),
     val doubaoAsr: DoubaoSpeechConfig = DoubaoSpeechConfig(),
@@ -224,6 +224,8 @@ data class SpeechSettings(
     val deepseekTts: DeepSeekTtsConfig = DeepSeekTtsConfig(),
     val openaiAsr: OpenAiCompatibleAsrConfig = OpenAiCompatibleAsrConfig(),
     val openaiTts: OpenAiCompatibleTtsConfig = OpenAiCompatibleTtsConfig(),
+    /** User-added English vocabulary terms applied after recognition. */
+    val customVocabulary: List<String> = emptyList(),
 ) {
     companion object {
         const val DEFAULT_AUTO_SEND_SILENCE_MS = 2_000

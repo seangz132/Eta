@@ -99,7 +99,7 @@ internal object AssistantManager {
         val logger = hooks.logger
         preferenceLogger = logger
         if (!Prefs.registerRemoteListener(preferenceListener)) {
-            logger.warn("AssistantManager: RemotePreferences 不可用，无法监听助理选择变化")
+            logger.warn("AssistantManager: RemotePreferences unavailable; cannot observe assistant selection changes")
         }
         return hooks.install {
             val serviceClass = HookSupport.findClassOrNull(
@@ -113,13 +113,13 @@ internal object AssistantManager {
                 hooks.skipped(
                     id = "system.assistant-boot-phase",
                     description = "VoiceInteractionManagerService.onBootPhase",
-                    detail = "未找到 VoiceInteractionManagerService，跳过 onBootPhase Hook"
+                    detail = "VoiceInteractionManagerService not found; skipping onBootPhase Hook"
                 )
             } else if (onBootPhaseMethod == null) {
                 hooks.missing(
                     id = "system.assistant-boot-phase",
                     description = "VoiceInteractionManagerService.onBootPhase",
-                    detail = "未找到 VoiceInteractionManagerService.onBootPhase(int)"
+                    detail = "VoiceInteractionManagerService.onBootPhase(int) not found"
                 )
             } else {
                 hooks.intercept(
@@ -136,7 +136,7 @@ internal object AssistantManager {
                         val context = HookSupport.getFieldValue(service, "mContext") as? Context
                         if (context == null) {
                             logger.warnThrottled("assistant_boot_missing_context") {
-                                "AssistantManager: boot completed 时无法取得 mContext"
+                                "AssistantManager: mContext unavailable at boot completed"
                             }
                         } else {
                             schedulePreferenceSelection(
@@ -186,7 +186,7 @@ internal object AssistantManager {
                 logger,
                 "${source}_${target.persistedValue}_not_active",
                 logFailures,
-            ) { "$source: ${binding.displayName} 尚未成为当前用户的默认助理" }
+            ) { "$source: ${binding.displayName} is not yet the current user's default assistant" }
             return false
         }
         val service = resolveVoiceInteractionService(logger, source, logFailures) ?: return false
@@ -205,7 +205,7 @@ internal object AssistantManager {
                 return runCatching {
                     launchFromKeyguardMethod.invoke(service)
                     logger.debug {
-                        "$source: 已通过 voiceinteraction 从锁屏启动 ${binding.displayName}"
+                        "$source: started ${binding.displayName} from the lock screen via voiceinteraction"
                     }
                     true
                 }.getOrElse { throwable ->
@@ -214,7 +214,7 @@ internal object AssistantManager {
                         "${source}_launch_keyguard_failed",
                         logFailures
                     ) {
-                        "$source: launchVoiceAssistFromKeyguard 失败，type=${throwable.safeLogType()}"
+                        "$source: launchVoiceAssistFromKeyguard failed, type=${throwable.safeLogType()}"
                     }
                     false
                 }
@@ -229,7 +229,7 @@ internal object AssistantManager {
                 logger,
                 "${source}_voice_service_missing_show",
                 logFailures
-            ) { "$source: voiceinteraction 缺少 showSessionForActiveService" }
+            ) { "$source: voiceinteraction is missing showSessionForActiveService" }
             return false
         }
 
@@ -250,7 +250,7 @@ internal object AssistantManager {
                 "${source}_voice_service_failed",
                 logFailures
             ) {
-                "$source: 调用 showSessionForActiveService 失败，type=${throwable.safeLogType()}"
+                "$source: showSessionForActiveService call failed, type=${throwable.safeLogType()}"
             }
         }.getOrDefault(false).also { shown ->
             if (!shown) {
@@ -258,7 +258,7 @@ internal object AssistantManager {
                     logger,
                     "${source}_voice_service_returned_false",
                     logFailures
-                ) { "$source: showSessionForActiveService 返回 false" }
+                ) { "$source: showSessionForActiveService returned false" }
             }
         }
     }
@@ -279,7 +279,7 @@ internal object AssistantManager {
                 logger,
                 "assistant_stub_missing",
                 logFailures
-            ) { "AssistantManager: mServiceStub 尚未就绪，无法重建 voice interaction 实现" }
+            ) { "AssistantManager: mServiceStub is not ready; cannot rebuild voice interaction implementation" }
             return false
         }
         val initForUserMethod = stub.javaClass.methods.firstOrNull {
@@ -293,7 +293,7 @@ internal object AssistantManager {
                 logger,
                 "assistant_stub_methods_missing",
                 logFailures
-            ) { "AssistantManager: mServiceStub 缺少 initForUser/switchImplementationIfNeeded" }
+            ) { "AssistantManager: mServiceStub is missing initForUser/switchImplementationIfNeeded" }
             return false
         }
 
@@ -307,7 +307,7 @@ internal object AssistantManager {
                 "assistant_stub_rebuild_failed",
                 logFailures
             ) {
-                "AssistantManager: 重建 voice interaction 实现失败，type=${throwable.safeLogType()}"
+                "AssistantManager: failed to rebuild voice interaction implementation, type=${throwable.safeLogType()}"
             }
             false
         }
@@ -346,7 +346,7 @@ internal object AssistantManager {
             logger.errorThrottled(
                 key = "assistant_configuration_task_failed",
                 throwable = exception
-            ) { "AssistantManager: 默认助理后台任务异常" }
+            ) { "AssistantManager: default assistant background task failed" }
         }
     }
 
@@ -400,7 +400,7 @@ internal object AssistantManager {
         handler: Handler,
     ) {
         if (!beginConfiguration(userId)) {
-            logger.debug { "AssistantManager: 已有校正任务，已记录系统默认恢复待追平" }
+            logger.debug { "AssistantManager: correction already running; queued system-default restore" }
             return
         }
         var asyncDispatched = false
@@ -455,7 +455,7 @@ internal object AssistantManager {
         } catch (exception: Exception) {
             asyncDispatched = false
             logger.warnThrottled("assistant_oem_restoration_failed") {
-                "AssistantManager: 恢复系统默认助理失败，type=${exception.safeLogType()}"
+                "AssistantManager: failed to restore system default assistant, type=${exception.safeLogType()}"
             }
         } finally {
             if (!asyncDispatched) {
@@ -482,7 +482,7 @@ internal object AssistantManager {
                 hasManagedAssistantSettings(context, userId)
             ) {
                 logger.warnThrottled("assistant_oem_restoration_incomplete") {
-                    "AssistantManager: ColorOS 原生助理恢复后仍存在托管绑定"
+                    "AssistantManager: managed binding still present after restoring native ColorOS assistant"
                 }
                 return
             }
@@ -494,7 +494,7 @@ internal object AssistantManager {
                     logFailures = false,
                 )
             }
-            logger.debug { "AssistantManager: 已恢复 ColorOS 原生助理选择" }
+            logger.debug { "AssistantManager: restored native ColorOS assistant selection" }
         } finally {
             if (finishLock) {
                 finishConfiguration(context, userId, logger)
@@ -512,7 +512,7 @@ internal object AssistantManager {
         rebuildWhenVerified: Boolean,
     ) {
         if (!beginConfiguration(userId)) {
-            logger.debug { "AssistantManager: 已有校正任务，已记录 ${binding.displayName} 待追平" }
+            logger.debug { "AssistantManager: correction already running; queued ${binding.displayName}" }
             return
         }
 
@@ -601,7 +601,7 @@ internal object AssistantManager {
         } catch (exception: Exception) {
             asyncDispatched = false
             logger.warnThrottled("assistant_configuration_start_failed") {
-                "AssistantManager: 启动默认助理校正失败，type=${exception.safeLogType()}"
+                "AssistantManager: failed to start default assistant correction, type=${exception.safeLogType()}"
             }
         } finally {
             if (!asyncDispatched) {
@@ -680,13 +680,13 @@ internal object AssistantManager {
             }
             if (settingsChangedBeforeRole || settingsChangedAfterRole || roleChanged) {
                 logger.debug {
-                    "AssistantManager: 已切换默认助理到 ${binding.displayName}"
+                    "AssistantManager: switched default assistant to ${binding.displayName}"
                 }
             }
         } catch (exception: Exception) {
             invalidateVerificationCache()
             logger.warnThrottled("assistant_configuration_complete_failed") {
-                "AssistantManager: 完成默认助理校正失败，type=${exception.safeLogType()}"
+                "AssistantManager: failed to finish default assistant correction, type=${exception.safeLogType()}"
             }
         } finally {
             finishConfiguration(context, userId, logger)
@@ -708,7 +708,7 @@ internal object AssistantManager {
                 logger,
                 "${source}_voice_service_missing",
                 logFailures
-            ) { "$source: 无法取得 voiceinteraction binder" }
+            ) { "$source: voiceinteraction binder unavailable" }
             return null
         }
 
@@ -722,7 +722,7 @@ internal object AssistantManager {
                 "${source}_voice_service_as_interface_failed",
                 logFailures
             ) {
-                "$source: 解析 IVoiceInteractionManagerService 失败，type=${throwable.safeLogType()}"
+                "$source: failed to resolve IVoiceInteractionManagerService, type=${throwable.safeLogType()}"
             }
             null
         }
@@ -796,7 +796,7 @@ internal object AssistantManager {
             it.name == methodName && it.parameterTypes.size == baseArgs.size + 2
         } ?: run {
             logger.warnThrottled("assistant_role_method_$methodName") {
-                "AssistantManager: RoleManager 缺少 $methodName"
+                "AssistantManager: RoleManager is missing $methodName"
             }
             onFinished(false)
             return
@@ -815,20 +815,20 @@ internal object AssistantManager {
                     logger.errorThrottled(
                         key = "assistant_role_completion_${methodName}_$userId",
                         throwable = exception
-                    ) { "AssistantManager: $methodName 完成回调异常" }
+                    ) { "AssistantManager: $methodName completion callback failed" }
                 }
             }
         }
         timeout = Runnable {
             logger.warnThrottled("assistant_role_timeout_${methodName}_$userId") {
-                "AssistantManager: $methodName 回调超过框架超时，核验最终角色状态"
+                "AssistantManager: $methodName callback exceeded framework timeout; checking final role state"
             }
             complete(roleMutationReachedTarget(context, userId, configurationKey.target))
         }
         val executor = Executor { runnable ->
             if (!handler.post(runnable)) {
                 logger.warnThrottled("assistant_role_callback_rejected_${methodName}_$userId") {
-                    "AssistantManager: $methodName 回调无法投递到系统 Handler"
+                    "AssistantManager: $methodName callback could not be posted to the system Handler"
                 }
                 runnable.run()
             }
@@ -845,13 +845,13 @@ internal object AssistantManager {
             method.invoke(roleManager, *args)
             if (!handler.postDelayed(timeout, ROLE_OPERATION_WATCHDOG_MS)) {
                 logger.warnThrottled("assistant_role_timeout_rejected_${methodName}_$userId") {
-                    "AssistantManager: $methodName 超时兜底无法投递到系统 Handler"
+                    "AssistantManager: $methodName timeout fallback could not be posted to the system Handler"
                 }
                 complete(roleMutationReachedTarget(context, userId, configurationKey.target))
             }
         } catch (exception: Exception) {
             logger.warnThrottled("assistant_role_mutation_$methodName") {
-                "AssistantManager: $methodName 失败，type=${exception.safeLogType()}"
+                "AssistantManager: $methodName failed, type=${exception.safeLogType()}"
             }
             complete(false)
         }
@@ -880,7 +880,7 @@ internal object AssistantManager {
         )
         val changed = assistantChanged || serviceChanged
         if (changed) {
-            logger.debug { "AssistantManager: 已写入 ${binding.displayName} 助理 secure 配置" }
+            logger.debug { "AssistantManager: wrote ${binding.displayName} assistant secure settings" }
         }
         return changed
     }
@@ -997,13 +997,13 @@ internal object AssistantManager {
                 it.name == "of" && it.parameterTypes.contentEquals(arrayOf(Int::class.javaPrimitiveType))
             }
             if (ofMethod != null) {
-                return@runCatching ofMethod.invoke(null, userId) ?: error("UserHandle.of 返回 null")
+                return@runCatching ofMethod.invoke(null, userId) ?: error("UserHandle.of returned null")
             }
             val constructor = userHandleClass.getDeclaredConstructor(Int::class.javaPrimitiveType)
             constructor.isAccessible = true
-            constructor.newInstance(userId) ?: error("UserHandle(int) 返回 null")
+            constructor.newInstance(userId) ?: error("UserHandle(int) returned null")
         }.getOrElse {
-            error("无法构造 user=$userId 的 UserHandle")
+            error("Unable to construct UserHandle for user=$userId")
         }
 
     private fun resolveCurrentUserId(): Int =
@@ -1024,7 +1024,7 @@ internal object AssistantManager {
             hooks.skipped(
                 id = "system.assistant-${methodName.removePrefix("on").lowercase()}",
                 description = "VoiceInteractionManagerService.$methodName",
-                detail = "未找到 VoiceInteractionManagerService，跳过 $methodName Hook"
+                detail = "VoiceInteractionManagerService not found; skipping $methodName Hook"
             )
             return
         }
@@ -1035,7 +1035,7 @@ internal object AssistantManager {
             hooks.missing(
                 id = "system.assistant-${methodName.removePrefix("on").lowercase()}",
                 description = "VoiceInteractionManagerService.$methodName",
-                detail = "未找到 VoiceInteractionManagerService.$methodName/$parameterCount"
+                detail = "VoiceInteractionManagerService.$methodName/$parameterCount not found"
             )
             return
         }
@@ -1081,7 +1081,7 @@ internal object AssistantManager {
             hooks.missing(
                 id = "system.assistant-settings-guard",
                 description = "Settings.Secure.putStringForUser",
-                detail = "未找到 Settings.Secure.putStringForUser，跳过 HyperOS 助理设置保护",
+                detail = "Settings.Secure.putStringForUser not found; skipping HyperOS assistant settings protection",
             )
             return
         }
@@ -1103,7 +1103,7 @@ internal object AssistantManager {
                 if (replacement != null) {
                     val updatedArgs = args.toTypedArray()
                     updatedArgs[2] = replacement
-                    logger.debug { "AssistantManager: 已拦截对 $key 的小爱覆写并保持托管目标" }
+                    logger.debug { "AssistantManager: blocked XiaoAi overwrite of $key and kept the managed target" }
                     chain.proceed(updatedArgs)
                 } else {
                     chain.proceed()

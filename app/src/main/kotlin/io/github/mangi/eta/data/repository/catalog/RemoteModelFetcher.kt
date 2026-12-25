@@ -70,9 +70,7 @@ internal object RemoteModelFetcher {
             } catch (cancelled: AgentRunCancelledException) {
                 continuation.cancel(
                     CancellationException(
-                        AppStrings.get(
-                            R.string.repo_err_connection_test_cancelled,
-                            "连接测试已取消",
+                        AppStrings.get(R.string.repo_err_connection_test_cancelled, "Connection test cancelled",
                         ),
                         cancelled,
                     ),
@@ -109,9 +107,7 @@ internal object RemoteModelFetcher {
                 if (binding != null && !credentials.isCurrent(binding)) {
                     throw ProviderAuthException(
                         "oauth_session_changed",
-                        AppStrings.get(
-                            R.string.repo_err_oauth_account_changed_refetch,
-                            "登录账号已变更，请重新拉取模型",
+                        AppStrings.get(R.string.repo_err_oauth_account_changed_refetch, "Signed-in account has changed; please fetch models again",
                         ),
                     )
                 }
@@ -121,9 +117,7 @@ internal object RemoteModelFetcher {
             } catch (cancelled: AgentRunCancelledException) {
                 continuation.cancel(
                     CancellationException(
-                        AppStrings.get(
-                            R.string.repo_err_catalog_fetch_cancelled,
-                            "模型目录读取已取消",
+                        AppStrings.get(R.string.repo_err_catalog_fetch_cancelled, "Model catalog fetch cancelled",
                         ),
                         cancelled,
                     ),
@@ -151,9 +145,7 @@ internal object RemoteModelFetcher {
         modelArray(body, "data").map { element ->
             element.jsonObjectOrNull()?.toModel(defaultOwnedBy = null)
                 ?: error(
-                    AppStrings.get(
-                        R.string.repo_err_provider_catalog_invalid_entry,
-                        "服务商模型目录包含无效模型项",
+                    AppStrings.get(R.string.repo_err_provider_catalog_invalid_entry, "Provider model catalog contains an invalid model entry",
                     ),
                 )
         }
@@ -171,9 +163,7 @@ internal object RemoteModelFetcher {
         modelArray(body, "data").map { element ->
             element.jsonObjectOrNull()?.toAnthropicModel()
                 ?: error(
-                    AppStrings.get(
-                        R.string.repo_err_anthropic_catalog_invalid_entry,
-                        "Anthropic 模型目录包含无效模型项",
+                    AppStrings.get(R.string.repo_err_anthropic_catalog_invalid_entry, "Anthropic model catalog contains an invalid model entry",
                     ),
                 )
         }
@@ -183,28 +173,20 @@ internal object RemoteModelFetcher {
             json.parseToJsonElement(body).jsonObjectOrNull()
         } catch (_: SerializationException) {
             error(
-                AppStrings.get(
-                    R.string.repo_err_provider_catalog_invalid_json,
-                    "服务商模型目录不是有效的 JSON",
+                AppStrings.get(R.string.repo_err_provider_catalog_invalid_json, "Provider model catalog is not valid JSON",
                 ),
             )
         }
             ?: error(
-                AppStrings.get(
-                    R.string.repo_err_provider_catalog_invalid_format,
-                    "服务商模型目录格式无效",
+                AppStrings.get(R.string.repo_err_provider_catalog_invalid_format, "Invalid provider model catalog format",
                 ),
             )
         require(root["error"] == null || root["error"] == JsonNull) {
-            AppStrings.get(
-                R.string.repo_err_provider_catalog_error,
-                "服务商返回了模型目录错误",
+            AppStrings.get(R.string.repo_err_provider_catalog_error, "Provider returned a model catalog error",
             )
         }
         return root[field]?.jsonArrayOrNull() ?: error(
-            AppStrings.get(
-                R.string.repo_err_provider_catalog_missing_list,
-                "服务商模型目录缺少 %1\$s 列表",
+            AppStrings.get(R.string.repo_err_provider_catalog_missing_list, "Provider model catalog is missing the %1\$s list",
                 field,
             ),
         )
@@ -306,9 +288,7 @@ internal object RemoteModelFetcher {
         }
         val body = response.peekBody(maxBytes + 1).bytes()
         require(body.size <= maxBytes) {
-            AppStrings.get(
-                R.string.repo_err_provider_catalog_size_limit,
-                "服务商模型目录超过大小限制",
+            AppStrings.get(R.string.repo_err_provider_catalog_size_limit, "Provider model catalog exceeded the size limit",
             )
         }
         body.toString(Charsets.UTF_8)

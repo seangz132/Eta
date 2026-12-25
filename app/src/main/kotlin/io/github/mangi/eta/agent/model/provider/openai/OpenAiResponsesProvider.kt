@@ -72,7 +72,7 @@ internal object OpenAiResponsesProvider : AgentProviderClient {
     internal fun buildHttpRequest(request: ProviderRequest): Request {
         val config = request.effectiveConfig
         require(config.openAiEndpointMode == OpenAiEndpointMode.RESPONSES) {
-            AppStrings.get(R.string.provider_err_not_responses_api, "当前 Provider 未配置为 Responses API")
+            AppStrings.get(R.string.provider_err_not_responses_api, "Current provider is not configured for the Responses API.")
         }
         val body = buildRequestJson(
             config = config,

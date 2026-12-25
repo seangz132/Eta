@@ -113,7 +113,7 @@ internal suspend fun synthesizeDoubaoV3(
                 if (source.buffer.size > SpeechHttp.MAX_JSON_BYTES) {
                     throw SpeechFailure(
                         SpeechErrorCode.PROTOCOL,
-                        AppStrings.get(R.string.voice_i18n_audio_chunk_too_large, "语音音频块过大"),
+                        AppStrings.get(R.string.voice_i18n_audio_chunk_too_large, "Speech audio chunk is too large"),
                     )
                 }
                 source.readUtf8()
@@ -192,9 +192,7 @@ internal suspend fun streamDoubaoV3(
                             if (next > DOUBAO_V3_MAX_AUDIO_BYTES) {
                                 throw SpeechFailure(
                                     SpeechErrorCode.PROTOCOL,
-                                    AppStrings.get(
-                                        R.string.voice_i18n_audio_format_or_length_invalid,
-                                        "语音音频格式或长度无效",
+                                    AppStrings.get(R.string.voice_i18n_audio_format_or_length_invalid, "Invalid speech audio format or length",
                                     ),
                                 )
                             }
@@ -210,7 +208,7 @@ internal suspend fun streamDoubaoV3(
                             if (audioBytes == 0L) {
                                 throw SpeechFailure(
                                     SpeechErrorCode.PROTOCOL,
-                                    AppStrings.get(R.string.voice_i18n_audio_incomplete, "语音音频不完整，请重试"),
+                                    AppStrings.get(R.string.voice_i18n_audio_incomplete, "Speech audio is incomplete. Please try again."),
                                 )
                             }
                             return@coroutineScope
@@ -220,9 +218,7 @@ internal suspend fun streamDoubaoV3(
             }
             throw SpeechFailure(
                 SpeechErrorCode.PROTOCOL,
-                AppStrings.get(
-                    R.string.voice_i18n_doubao_tts_connection_ended_early,
-                    "豆包语音合成连接提前结束",
+                AppStrings.get(R.string.voice_i18n_doubao_tts_connection_ended_early, "Doubao speech synthesis connection closed unexpectedly",
                 ),
             )
         } finally {
@@ -250,9 +246,7 @@ internal fun parseDoubaoV3HttpError(status: Int, body: String): SpeechFailure? {
     if (status == 402) {
         return SpeechFailure(
             SpeechErrorCode.RATE_LIMITED,
-            AppStrings.get(
-                R.string.voice_i18n_doubao_tts_insufficient_credits,
-                "豆包语音服务余额不足，请检查账号额度",
+            AppStrings.get(R.string.voice_i18n_doubao_tts_insufficient_credits, "Insufficient Doubao speech credits. Check your account balance.",
             ),
         )
     }
@@ -266,59 +260,43 @@ internal fun doubaoV3ErrorFailure(errorObj: JSONObject?, httpStatus: Int? = null
     return when (safeCode) {
         "invalid_api_key", "missing_api_key", "invalid_authorization_header", "unauthorized" -> SpeechFailure(
             SpeechErrorCode.AUTHENTICATION,
-            AppStrings.get(
-                R.string.voice_i18n_doubao_tts_invalid_api_key,
-                "豆包 API Key 无效或格式错误，请检查凭据",
+            AppStrings.get(R.string.voice_i18n_doubao_tts_invalid_api_key, "Invalid Doubao API Key. Check your credentials.",
             ),
         )
         "voice_access_denied" -> SpeechFailure(
             SpeechErrorCode.AUTHENTICATION,
-            AppStrings.get(
-                R.string.voice_i18n_doubao_tts_voice_access_denied,
-                "当前账号无权使用该豆包音色（voice_access_denied）",
+            AppStrings.get(R.string.voice_i18n_doubao_tts_voice_access_denied, "This account does not have access to the selected Doubao voice (voice_access_denied)",
             ),
         )
         "model_access_denied" -> SpeechFailure(
             SpeechErrorCode.AUTHENTICATION,
-            AppStrings.get(
-                R.string.voice_i18n_doubao_tts_model_access_denied,
-                "当前账号未开通该豆包模型权限（model_access_denied）",
+            AppStrings.get(R.string.voice_i18n_doubao_tts_model_access_denied, "This account does not have access to the selected Doubao model (model_access_denied)",
             ),
         )
         "forbidden", "insufficient_permissions" -> SpeechFailure(
             SpeechErrorCode.AUTHENTICATION,
-            AppStrings.get(
-                R.string.voice_i18n_doubao_tts_permission_denied,
-                "当前账号无该豆包服务权限（%1\$s）",
+            AppStrings.get(R.string.voice_i18n_doubao_tts_permission_denied, "Doubao permission denied (%1\$s)",
                 safeCode,
             ),
         )
         "insufficient_credits" -> SpeechFailure(
             SpeechErrorCode.RATE_LIMITED,
-            AppStrings.get(
-                R.string.voice_i18n_doubao_tts_insufficient_credits,
-                "豆包语音服务余额不足，请检查账号额度",
+            AppStrings.get(R.string.voice_i18n_doubao_tts_insufficient_credits, "Insufficient Doubao speech credits. Check your account balance.",
             ),
         )
         "voice_not_found", "invalid_voice_id" -> SpeechFailure(
             SpeechErrorCode.CONFIGURATION,
-            AppStrings.get(
-                R.string.voice_i18n_doubao_tts_voice_not_found,
-                "未找到该豆包音色，请检查音色 ID 是否匹配 3.0",
+            AppStrings.get(R.string.voice_i18n_doubao_tts_voice_not_found, "Doubao voice not found. Verify that the Voice ID belongs to Seed TTS 3.0.",
             ),
         )
         "model_not_found", "unsupported_model" -> SpeechFailure(
             SpeechErrorCode.CONFIGURATION,
-            AppStrings.get(
-                R.string.voice_i18n_doubao_tts_model_not_found,
-                "当前豆包模型不可用，请检查模型 ID 配置",
+            AppStrings.get(R.string.voice_i18n_doubao_tts_model_not_found, "Doubao model unavailable. Check the Model ID configuration.",
             ),
         )
         "rate_limit_exceeded", "concurrent_limit_exceeded" -> SpeechFailure(
             SpeechErrorCode.RATE_LIMITED,
-            AppStrings.get(
-                R.string.voice_i18n_doubao_tts_rate_limited,
-                "豆包语音服务请求过于频繁或并发已达上限，请稍后重试",
+            AppStrings.get(R.string.voice_i18n_doubao_tts_rate_limited, "Doubao speech rate or concurrency limit exceeded. Please try again later.",
             ),
         )
         "invalid_parameters",
@@ -334,9 +312,7 @@ internal fun doubaoV3ErrorFailure(errorObj: JSONObject?, httpStatus: Int? = null
         "request_too_large",
         -> SpeechFailure(
             SpeechErrorCode.CONFIGURATION,
-            AppStrings.get(
-                R.string.voice_i18n_doubao_tts_invalid_params_code,
-                "豆包语音合成参数无效（%1\$s）",
+            AppStrings.get(R.string.voice_i18n_doubao_tts_invalid_params_code, "Invalid Doubao speech synthesis parameters (%1\$s)",
                 safeCode,
             ),
         )
@@ -345,45 +321,33 @@ internal fun doubaoV3ErrorFailure(errorObj: JSONObject?, httpStatus: Int? = null
                 SpeechFailure(
                     SpeechErrorCode.AUTHENTICATION,
                     if (safeCode != null) {
-                        AppStrings.get(
-                            R.string.voice_i18n_doubao_tts_permission_denied,
-                            "当前账号无该豆包服务权限（%1\$s）",
+                        AppStrings.get(R.string.voice_i18n_doubao_tts_permission_denied, "Doubao permission denied (%1\$s)",
                             safeCode,
                         )
                     } else {
-                        AppStrings.get(
-                            R.string.voice_i18n_http_auth_failed,
-                            "语音服务认证失败，请检查凭据和服务权限",
+                        AppStrings.get(R.string.voice_i18n_http_auth_failed, "Speech service authentication failed. Check your credentials and permissions.",
                         )
                     },
                 )
             rawType == "payment_required" || httpStatus == 402 -> SpeechFailure(
                 SpeechErrorCode.RATE_LIMITED,
-                AppStrings.get(
-                    R.string.voice_i18n_doubao_tts_insufficient_credits,
-                    "豆包语音服务余额不足，请检查账号额度",
+                AppStrings.get(R.string.voice_i18n_doubao_tts_insufficient_credits, "Insufficient Doubao speech credits. Check your account balance.",
                 ),
             )
             rawType == "rate_limit_error" || httpStatus == 429 -> SpeechFailure(
                 SpeechErrorCode.RATE_LIMITED,
-                AppStrings.get(
-                    R.string.voice_i18n_doubao_tts_rate_limited,
-                    "豆包语音服务请求过于频繁或并发已达上限，请稍后重试",
+                AppStrings.get(R.string.voice_i18n_doubao_tts_rate_limited, "Doubao speech rate or concurrency limit exceeded. Please try again later.",
                 ),
             )
             safeCode != null -> SpeechFailure(
                 SpeechErrorCode.SERVER,
-                AppStrings.get(
-                    R.string.voice_i18n_doubao_tts_failed_code_str,
-                    "豆包语音合成失败（%1\$s）",
+                AppStrings.get(R.string.voice_i18n_doubao_tts_failed_code_str, "Doubao speech synthesis failed (%1\$s)",
                     safeCode,
                 ),
             )
             else -> SpeechFailure(
                 SpeechErrorCode.SERVER,
-                AppStrings.get(
-                    R.string.voice_i18n_doubao_tts_stream_failed,
-                    "豆包语音合成失败，请检查音色和服务配置",
+                AppStrings.get(R.string.voice_i18n_doubao_tts_stream_failed, "Doubao speech synthesis failed. Check the voice and service configuration.",
                 ),
             )
         }
@@ -400,30 +364,22 @@ internal fun parseDoubaoV2HttpError(status: Int, body: String): SpeechFailure? {
 internal fun doubaoV2CodeFailure(code: Int): SpeechFailure = when (code) {
     45000030 -> SpeechFailure(
         SpeechErrorCode.AUTHENTICATION,
-        AppStrings.get(
-            R.string.voice_i18n_doubao_tts_resource_not_granted,
-            "豆包资源未授权或资源 ID 无效（45000030），请检查服务开通状态与模型版本",
+        AppStrings.get(R.string.voice_i18n_doubao_tts_resource_not_granted, "Doubao resource not granted or invalid Resource ID (45000030). Check service activation and model version.",
         ),
     )
     45000000 -> SpeechFailure(
         SpeechErrorCode.AUTHENTICATION,
-        AppStrings.get(
-            R.string.voice_i18n_doubao_tts_voice_permission_denied,
-            "豆包音色或资源鉴权失败（45000000），请检查音色权限与模型版本",
+        AppStrings.get(R.string.voice_i18n_doubao_tts_voice_permission_denied, "Doubao voice or resource permission denied (45000000). Check voice authorization and model version.",
         ),
     )
     55000000 -> SpeechFailure(
         SpeechErrorCode.SERVER,
-        AppStrings.get(
-            R.string.voice_i18n_doubao_tts_speaker_mismatch,
-            "豆包语音合成失败（55000000），请检查音色与模型版本是否匹配",
+        AppStrings.get(R.string.voice_i18n_doubao_tts_speaker_mismatch, "Doubao speech synthesis failed (55000000). Verify that the voice matches the selected model version.",
         ),
     )
     else -> SpeechFailure(
         SpeechErrorCode.SERVER,
-        AppStrings.get(
-            R.string.voice_i18n_doubao_tts_failed_code,
-            "豆包语音合成失败（%1\$d）",
+        AppStrings.get(R.string.voice_i18n_doubao_tts_failed_code, "Doubao speech synthesis failed (%1\$d)",
             code,
         ),
     )

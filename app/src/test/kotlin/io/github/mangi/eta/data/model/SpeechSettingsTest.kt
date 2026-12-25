@@ -15,17 +15,16 @@ class SpeechSettingsTest {
 
     @Test fun legacySystemRecognitionMigratesToDefaultOnlineProviderAndPreservesOtherSettings() {
         val config = json.decodeFromString<SpeechSettings>("{}")
-        assertEquals(AsrProvider.QWEN_REALTIME, config.asr)
-        assertEquals(TtsProvider.NONE, config.tts)
+        assertEquals(AsrProvider.ANDROID_NATIVE, config.asr)
+        assertEquals(TtsProvider.ANDROID_NATIVE, config.tts)
         assertFalse(config.autoSpeak)
         assertTrue(config.recognitionEnabled)
-        assertThrows(SpeechFailure::class.java) {
-            validateSpeechSettings(config, SpeechCredentials(), synthesis = false)
-        }
+        validateSpeechSettings(config, SpeechCredentials(), synthesis = false)
+        validateSpeechSettings(config, SpeechCredentials(), synthesis = true)
         val legacy = json.decodeFromString<SpeechSettings>(
             """{"asr":"SYSTEM","tts":"DOUBAO","autoSpeak":true,"refineTranscript":true}""",
         )
-        assertEquals(AsrProvider.QWEN_REALTIME, legacy.asr)
+        assertEquals(AsrProvider.ANDROID_NATIVE, legacy.asr)
         assertEquals(TtsProvider.DOUBAO, legacy.tts)
         assertTrue(legacy.autoSpeak)
         assertTrue(legacy.refineTranscript)

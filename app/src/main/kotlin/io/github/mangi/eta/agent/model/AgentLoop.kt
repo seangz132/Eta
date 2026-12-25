@@ -238,9 +238,7 @@ internal class AgentLoop(
                                     throw AgentModelFailure(
                                         "REPLY_REWRITE_TOOL_CALL",
                                         false,
-                                        AppStrings.get(
-                                            R.string.loop_err_reply_rewrite_tool_call,
-                                            "改写回复时模型请求了工具，已停止；原回复未改变。",
+                                        AppStrings.get(R.string.loop_err_reply_rewrite_tool_call, "The model requested a tool while rewriting the reply. Stopped; the original reply is unchanged.",
                                         ),
                                     )
                                 }
@@ -334,9 +332,7 @@ internal class AgentLoop(
                 throw AgentModelFailure(
                     "REPLY_REWRITE_TOOL_CALL",
                     false,
-                    AppStrings.get(
-                        R.string.loop_err_reply_rewrite_tool_call,
-                        "改写回复时模型请求了工具，已停止；原回复未改变。",
+                    AppStrings.get(R.string.loop_err_reply_rewrite_tool_call, "The model requested a tool while rewriting the reply. Stopped; the original reply is unchanged.",
                     ),
                 )
             }
@@ -344,9 +340,7 @@ internal class AgentLoop(
                 throw AgentModelFailure(
                     "REPLY_REWRITE_INCOMPLETE",
                     false,
-                    AppStrings.get(
-                        R.string.loop_err_reply_rewrite_incomplete,
-                        "模型未返回完整的改写回复；原回复未改变。",
+                    AppStrings.get(R.string.loop_err_reply_rewrite_incomplete, "The model did not return a complete rewritten reply; the original reply is unchanged.",
                     ),
                 )
             }
@@ -392,13 +386,13 @@ internal class AgentLoop(
                             round = round,
                             toolCall = call,
                             code = "STEP_BUDGET_EXHAUSTED",
-                            message = "已进入收尾阶段，本次工具未执行",
+                            message = "The run is wrapping up, so this tool was not executed",
                         )
                         appendMessage(AgentMessage.toolResult(rejected.call, rejected.result))
                     }
                     publishTranscript()
                     val fallbackText = assistantMessage.textContent.trim().takeIf { it.isNotBlank() && it != "null" }
-                        ?: "已达到单次执行预算（$forcedWrapUpReason），请结合已完成的工具步骤或通过 resume 继续推进。"
+                        ?: "This run reached its execution budget ($forcedWrapUpReason). Continue from the completed tool steps or resume."
                     val mergedSources = CitationFormatter.merge(retainedTurnSources + fetchedWebSources, searchedWebSources)
                     onEvent(AgentEvent.RunFinished(round = round, contentChars = fallbackText.length))
                     return Result(
@@ -430,15 +424,15 @@ internal class AgentLoop(
                         appendMessageBeforePendingObservation(
                             wrapUpReminderMessage(
                                 round = round,
-                                text = "系统提醒：检测到连续 $consecutiveIdenticalBatches 轮发起完全相同的工具调用仍未推进任务，已触发防空转熔断。" +
-                                    "下一轮严禁再调用任何工具，请立即用纯文本总结目前已确认的事实、阻塞原因与需要主 Agent 补充的条件。",
+                                text = "System reminder: the same tool call was repeated for $consecutiveIdenticalBatches rounds without progress, so the idle-loop breaker fired. " +
+                                    "Do not call any tools on the next turn. Summarize confirmed facts, blockers, and what the main agent still needs.",
                             ),
                         )
                     } else if (consecutiveIdenticalBatches == REPEAT_BREAKER_WARN_AT) {
                         appendMessageBeforePendingObservation(
                             wrapUpReminderMessage(
                                 round = round,
-                                text = "系统提醒：你已连续 $consecutiveIdenticalBatches 轮使用相同的工具与参数。请勿原样重试；请检查错误原因、调整查询参数、换用其他可用工具，或直接总结已知结论。",
+                                text = "System reminder: you have used the same tool and arguments for $consecutiveIdenticalBatches rounds. Do not retry unchanged. Check the error, adjust the query, use another available tool, or summarize what is already known.",
                             ),
                         )
                     }
@@ -450,8 +444,8 @@ internal class AgentLoop(
                     appendMessageBeforePendingObservation(
                         wrapUpReminderMessage(
                             round = round,
-                            text = "系统提醒：即将到达当前子任务的单次步数预算上限（$effectiveCap 步）。" +
-                                "下一轮严禁再调用任何工具，请立即基于目前已取得的全部证据输出完整的阶段性交接报告：1. 已核实结论与关键数据；2. 未完成部分；3. 建议主 Agent 后续采取的动作。",
+                            text = "System reminder: this subtask is about to reach its step budget ($effectiveCap steps). " +
+                                "Do not call any tools on the next turn. Write a complete handoff from the evidence so far: 1. verified conclusions and key data; 2. unfinished work; 3. recommended next actions for the main agent.",
                         ),
                     )
                 }
@@ -493,16 +487,12 @@ internal class AgentLoop(
             if (content.isBlank() || content == "null") {
                 val finishReason = assistantMessage.rawStopReason
                 val message = if (finishReason.isNotBlank()) {
-                    AppStrings.get(
-                        R.string.loop_err_empty_response_reason,
-                        "模型接口第 %1\$d 轮返回为空：%2\$s",
+                    AppStrings.get(R.string.loop_err_empty_response_reason, "Model API returned an empty response on round %1\$d: %2\$s",
                         round,
                         finishReason,
                     )
                 } else {
-                    AppStrings.get(
-                        R.string.loop_err_empty_response,
-                        "模型接口第 %1\$d 轮返回为空",
+                    AppStrings.get(R.string.loop_err_empty_response, "Model API returned an empty response on round %1\$d",
                         round,
                         )
                 }
@@ -536,15 +526,11 @@ internal class AgentLoop(
             "MODEL_CONTENT_FILTER",
             false,
             if (explanation != null) {
-                AppStrings.get(
-                    R.string.loop_err_content_filter_detail,
-                    "模型服务商拦截了本次回复，未完成的内容已丢弃。服务商说明：%1\$s请修改或删除触发拦截的请求后重试，或换用其他模型。",
+                AppStrings.get(R.string.loop_err_content_filter_detail, "The model provider blocked this reply and discarded incomplete output. Provider note: %1\$s Edit or delete the triggering request and retry, or switch models.",
                     explanation,
                 )
             } else {
-                AppStrings.get(
-                    R.string.loop_err_content_filter,
-                    "模型服务商拦截了本次回复，未完成的内容已丢弃。请修改或删除触发拦截的请求后重试，或换用其他模型。",
+                AppStrings.get(R.string.loop_err_content_filter, "The model provider blocked this reply and discarded incomplete output. Edit or delete the triggering request and retry, or switch models.",
                 )
             },
         )
@@ -560,17 +546,13 @@ internal class AgentLoop(
                 AgentModelFailure(
                     "MODEL_OUTPUT_LIMIT",
                     false,
-                    AppStrings.get(
-                        R.string.loop_err_output_limit,
-                        "模型输出额度已耗尽但未生成正文，请检查输出上限或降低思考强度。",
+                    AppStrings.get(R.string.loop_err_output_limit, "Model output limit was exhausted without generating text. Check the output limit or lower reasoning effort.",
                     ),
                 )
             else -> AgentModelFailure(
                 "MODEL_EMPTY_RESPONSE",
                 false,
-                AppStrings.get(
-                    R.string.loop_err_empty_model_response,
-                    "模型未返回正文或工具调用，请检查服务商状态。",
+                AppStrings.get(R.string.loop_err_empty_model_response, "The model returned neither text nor tool calls. Check the provider status.",
                 ),
             )
         }
@@ -635,7 +617,7 @@ internal class AgentLoop(
     }
 
     private fun steeringPrompt(supplement: String): String =
-        "用户补充指令：$supplement\n\n请基于当前任务上下文继续执行，不要从头重复已经完成或已经验证过的操作。"
+        "User follow-up: $supplement\n\nContinue from the current task context. Do not repeat actions that are already done or verified."
 
     private fun steeringMessage(supplement: String): AgentMessage.User =
         AgentMessage.userText(
@@ -666,11 +648,11 @@ internal class AgentLoop(
                 when (stopReason) {
                     AssistantStopReason.OUTPUT_LIMIT -> rejectedToolOutcome(
                         round, call, "TRUNCATED_TOOL_CALL",
-                        "模型输出达到长度上限，工具参数可能不完整；本次调用未执行，请重新提交完整参数。",
+                        "The model hit the output length limit, so tool arguments may be incomplete. This call was not executed. Resubmit complete arguments.",
                     )
                     else -> rejectedToolOutcome(
                         round, call, "UNEXPECTED_TOOL_CALL",
-                        "模型在 ${stopReason.name} 终止状态下返回了工具调用；本批调用未执行，请重新规划。",
+                        "The model returned tool calls while stopping with ${stopReason.name}. This batch was not executed. Plan again.",
                     )
                 }
             }
@@ -734,7 +716,7 @@ internal class AgentLoop(
                                     content = JSONObject()
                                         .put("ok", false)
                                         .put("code", "SUBAGENT_CANCELLED")
-                                        .put("message", "已停止")
+                                        .put("message", "Stopped")
                                         .toString(),
                                 )
                             } else {
@@ -777,7 +759,7 @@ internal class AgentLoop(
                 round = round,
                 toolCall = toolCall,
                 code = "TOOL_NOT_AVAILABLE",
-                message = "工具未在本轮能力目录中提供，请使用当前可用工具",
+                message = "This tool is not in the current capability catalog. Use a tool that is available now.",
             )
         }
         val roundCall = if (toolCall.round == round) toolCall else toolCall.copy(round = round)

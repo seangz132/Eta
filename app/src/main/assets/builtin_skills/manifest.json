@@ -3,7 +3,7 @@
     {
       "id": "skill-creator",
       "name": "skill-creator",
-      "description": "创建与优化 Skills 的工作流指南；当用户需要新增技能或改进现有技能时使用。",
+      "description": "Workflow guide for creating and improving Skills. Use when the user wants to add a skill or refine an existing one.",
       "assetPath": "builtin_skills/skill-creator",
       "hasScripts": false,
       "hasReferences": false,
@@ -13,7 +13,7 @@
     {
       "id": "skill-installer",
       "name": "skill-installer",
-      "description": "从 curated 目录或公共 GitHub 仓库发现并安装 Skills。仅在用户明确请求列出可安装项、安装、更新，或调用 $skill-installer 时使用。",
+      "description": "Discover and install Skills from the curated catalog or a public GitHub repository. Use only when the user explicitly asks to list installable skills, install, update, or invoke $skill-installer.",
       "assetPath": "builtin_skills/skill-installer",
       "hasScripts": false,
       "hasReferences": false,

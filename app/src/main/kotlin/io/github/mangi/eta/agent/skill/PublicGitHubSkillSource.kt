@@ -53,10 +53,10 @@ internal object GitHubSkillRepositoryParser {
     fun parse(value: String): GitHubSkillRepository {
         val input = value.trim()
         if (input.isBlank()) {
-            invalid(AppStrings.get(R.string.skill_i18n_github_repo_empty, "GitHub 仓库不能为空"))
+            invalid(AppStrings.get(R.string.skill_i18n_github_repo_empty, "GitHub repository cannot be empty"))
         }
         if (input.length > MAX_SOURCE_LENGTH) {
-            invalid(AppStrings.get(R.string.skill_i18n_github_repo_too_long, "GitHub 仓库地址过长"))
+            invalid(AppStrings.get(R.string.skill_i18n_github_repo_too_long, "GitHub repository address is too long"))
         }
         return if (input.contains("://")) parseUrl(input) else parseSlug(input)
     }
@@ -70,10 +70,10 @@ internal object GitHubSkillRepositoryParser {
         val normalizedRef = explicitRef?.trim()?.takeIf { it.isNotEmpty() }?.let(::normalizeRef)
         val normalizedPath = explicitPath?.let(::normalizeRelativePath)
         if (parsed.ref != null && normalizedRef != null && parsed.ref != normalizedRef) {
-            invalid(AppStrings.get(R.string.skill_i18n_github_ref_mismatch, "URL 中的 ref 与 ref 参数不一致"))
+            invalid(AppStrings.get(R.string.skill_i18n_github_ref_mismatch, "The ref in the URL does not match the ref parameter"))
         }
         if (parsed.path != null && normalizedPath != null && parsed.path != normalizedPath) {
-            invalid(AppStrings.get(R.string.skill_i18n_github_path_mismatch, "URL 中的路径与 path 参数不一致"))
+            invalid(AppStrings.get(R.string.skill_i18n_github_path_mismatch, "The path in the URL does not match the path parameter"))
         }
         return parsed.copy(
             ref = normalizedRef ?: parsed.ref,
@@ -93,18 +93,14 @@ internal object GitHubSkillRepositoryParser {
             normalized.any { it.isISOControl() }
         ) {
             invalid(
-                AppStrings.get(
-                    R.string.skill_i18n_github_path_must_be_relative,
-                    "Skill 路径必须是仓库内的相对路径",
+                AppStrings.get(R.string.skill_i18n_github_path_must_be_relative, "Skill path must be a relative path within the repository",
                 ),
             )
         }
         val segments = normalized.trimEnd('/').split('/')
         if (segments.any { it.isBlank() || it == "." || it == ".." }) {
             invalid(
-                AppStrings.get(
-                    R.string.skill_i18n_github_path_invalid_segment,
-                    "Skill 路径包含无效片段",
+                AppStrings.get(R.string.skill_i18n_github_path_invalid_segment, "Skill path contains an invalid segment",
                 ),
             )
         }
@@ -122,7 +118,7 @@ internal object GitHubSkillRepositoryParser {
             "@{" in normalized ||
             segments.any { it == "." || it == ".." || it.endsWith(".lock") }
         ) {
-            invalid(AppStrings.get(R.string.skill_i18n_github_invalid_ref, "GitHub ref 无效"))
+            invalid(AppStrings.get(R.string.skill_i18n_github_invalid_ref, "Invalid GitHub ref"))
         }
         return normalized
     }
@@ -130,42 +126,34 @@ internal object GitHubSkillRepositoryParser {
     private fun parseUrl(input: String): GitHubSkillRepository {
         val uri = runCatching { URI(input) }
             .getOrElse {
-                invalid(AppStrings.get(R.string.skill_i18n_github_invalid_url, "GitHub URL 无效"))
+                invalid(AppStrings.get(R.string.skill_i18n_github_invalid_url, "Invalid GitHub URL"))
             }
         if (!uri.scheme.equals("https", ignoreCase = true)) {
-            invalid(AppStrings.get(R.string.skill_i18n_github_https_only, "仅支持 HTTPS GitHub URL"))
+            invalid(AppStrings.get(R.string.skill_i18n_github_https_only, "Only HTTPS GitHub URLs are supported"))
         }
         val host = uri.host?.lowercase(Locale.ROOT)
         if (host !in ALLOWED_GITHUB_HOSTS || uri.rawUserInfo != null || uri.port != -1) {
             invalid(
-                AppStrings.get(
-                    R.string.skill_i18n_github_public_host_only,
-                    "仅支持 github.com 公共仓库 URL",
+                AppStrings.get(R.string.skill_i18n_github_public_host_only, "Only public github.com repository URLs are supported",
                 ),
             )
         }
         if (uri.rawQuery != null || uri.rawFragment != null) {
             invalid(
-                AppStrings.get(
-                    R.string.skill_i18n_github_url_no_query_or_fragment,
-                    "GitHub URL 不能包含查询参数或片段",
+                AppStrings.get(R.string.skill_i18n_github_url_no_query_or_fragment, "GitHub URL cannot contain query parameters or fragments",
                 ),
             )
         }
         if ("//" in uri.path.orEmpty() || '\\' in uri.path.orEmpty()) {
             invalid(
-                AppStrings.get(
-                    R.string.skill_i18n_github_invalid_url_path,
-                    "GitHub URL 路径无效",
+                AppStrings.get(R.string.skill_i18n_github_invalid_url_path, "Invalid GitHub URL path",
                 ),
             )
         }
         val segments = uri.path.orEmpty().trim('/').split('/').filter(String::isNotBlank)
         if (segments.size < 2) {
             invalid(
-                AppStrings.get(
-                    R.string.skill_i18n_github_url_missing_owner_repo,
-                    "GitHub URL 缺少 owner/repository",
+                AppStrings.get(R.string.skill_i18n_github_url_missing_owner_repo, "GitHub URL is missing owner/repository",
                 ),
             )
         }
@@ -174,9 +162,7 @@ internal object GitHubSkillRepositoryParser {
         if (segments.size == 2) return GitHubSkillRepository(owner, repository)
         if (segments[2] !in setOf("tree", "blob") || segments.size < 4) {
             invalid(
-                AppStrings.get(
-                    R.string.skill_i18n_github_url_type_unsupported,
-                    "仅支持 GitHub 仓库、tree 或 blob URL",
+                AppStrings.get(R.string.skill_i18n_github_url_type_unsupported, "Only GitHub repository, tree, or blob URLs are supported",
                 ),
             )
         }
@@ -193,9 +179,7 @@ internal object GitHubSkillRepositoryParser {
         val segments = input.removeSuffix(".git").split('/')
         if (segments.size != 2) {
             invalid(
-                AppStrings.get(
-                    R.string.skill_i18n_github_invalid_slug,
-                    "仓库应为 owner/repository 或 github.com URL",
+                AppStrings.get(R.string.skill_i18n_github_invalid_slug, "Repository must be in owner/repository format or a github.com URL",
                 ),
             )
         }
@@ -207,7 +191,7 @@ internal object GitHubSkillRepositoryParser {
 
     private fun validateOwner(value: String): String {
         if (!OWNER_PATTERN.matches(value)) {
-            invalid(AppStrings.get(R.string.skill_i18n_github_invalid_owner, "GitHub owner 无效"))
+            invalid(AppStrings.get(R.string.skill_i18n_github_invalid_owner, "Invalid GitHub owner"))
         }
         return value
     }
@@ -215,9 +199,7 @@ internal object GitHubSkillRepositoryParser {
     private fun validateRepository(value: String): String {
         if (!REPOSITORY_PATTERN.matches(value) || value == "." || value == "..") {
             invalid(
-                AppStrings.get(
-                    R.string.skill_i18n_github_invalid_repository,
-                    "GitHub repository 无效",
+                AppStrings.get(R.string.skill_i18n_github_invalid_repository, "Invalid GitHub repository name",
                 ),
             )
         }
@@ -455,9 +437,7 @@ internal class PublicGitHubSkillSource(
             ?.let(GitHubSkillRepositoryParser::normalizeRef)
             ?: throw GitHubSkillSourceException(
                 "INVALID_GITHUB_RESPONSE",
-                AppStrings.get(
-                    R.string.skill_i18n_github_missing_default_branch,
-                    "GitHub 未返回默认分支",
+                AppStrings.get(R.string.skill_i18n_github_missing_default_branch, "GitHub did not return a default branch",
                 ),
             )
     }
@@ -476,9 +456,7 @@ internal class PublicGitHubSkillSource(
         if (sha == null || treeSha == null) {
             throw GitHubSkillSourceException(
                 "INVALID_GITHUB_RESPONSE",
-                AppStrings.get(
-                    R.string.skill_i18n_github_invalid_commit_sha,
-                    "GitHub 未返回有效 commit/tree SHA",
+                AppStrings.get(R.string.skill_i18n_github_invalid_commit_sha, "GitHub did not return a valid commit/tree SHA",
                 ),
             )
         }
@@ -506,9 +484,7 @@ internal class PublicGitHubSkillSource(
         if (tree.optBoolean("truncated", false)) {
             throw GitHubSkillSourceException(
                 "REPOSITORY_TREE_TOO_LARGE",
-                AppStrings.get(
-                    R.string.skill_i18n_github_tree_too_large,
-                    "仓库目录过大，GitHub 未返回完整结果；请提供明确的 Skill 路径",
+                AppStrings.get(R.string.skill_i18n_github_tree_too_large, "Repository tree is too large and GitHub returned truncated results; please specify an explicit Skill path",
                 ),
             )
         }
@@ -556,9 +532,7 @@ internal class PublicGitHubSkillSource(
             .getOrElse { throwable ->
                 throw GitHubSkillSourceException(
                     "INVALID_GITHUB_RESPONSE",
-                    AppStrings.get(
-                        R.string.skill_i18n_github_invalid_json,
-                        "GitHub 返回了无效 JSON",
+                    AppStrings.get(R.string.skill_i18n_github_invalid_json, "GitHub returned invalid JSON",
                     ),
                     throwable,
                 )
@@ -648,9 +622,7 @@ internal class PublicGitHubSkillSource(
                 if (response.isRedirect) {
                     throw GitHubSkillSourceException(
                         "GITHUB_REDIRECT_REJECTED",
-                        AppStrings.get(
-                            R.string.skill_i18n_github_redirect_rejected,
-                            "GitHub 下载发生重定向，已拒绝访问其他主机",
+                        AppStrings.get(R.string.skill_i18n_github_redirect_rejected, "GitHub download redirected; access to another host was rejected",
                         ),
                     )
                 }
@@ -667,14 +639,10 @@ internal class PublicGitHubSkillSource(
             throw GitHubSkillSourceException(
                 code = if (isCancelled) "GITHUB_REQUEST_CANCELLED" else "GITHUB_NETWORK_ERROR",
                 message = if (isCancelled) {
-                    AppStrings.get(
-                        R.string.skill_i18n_github_request_cancelled,
-                        "GitHub 请求已取消",
+                    AppStrings.get(R.string.skill_i18n_github_request_cancelled, "GitHub request was cancelled",
                     )
                 } else {
-                    AppStrings.get(
-                        R.string.skill_i18n_github_network_error,
-                        "无法访问 GitHub 公共仓库",
+                    AppStrings.get(R.string.skill_i18n_github_network_error, "Unable to reach the public GitHub repository",
                     )
                 },
                 cause = failure,
@@ -691,9 +659,7 @@ internal class PublicGitHubSkillSource(
         if (response.code == 404 || (treatUnauthorizedAsNotFound && response.code == 401)) {
             return GitHubSkillSourceException(
                 "GITHUB_NOT_FOUND",
-                AppStrings.get(
-                    R.string.skill_i18n_github_not_found,
-                    "未找到公开 GitHub 仓库、ref 或路径",
+                AppStrings.get(R.string.skill_i18n_github_not_found, "Public GitHub repository, ref, or path was not found",
                 ),
             )
         }
@@ -705,9 +671,7 @@ internal class PublicGitHubSkillSource(
         }
         return GitHubSkillSourceException(
             "GITHUB_REQUEST_FAILED",
-            AppStrings.get(
-                R.string.skill_i18n_github_request_failed,
-                "GitHub 请求失败（HTTP %1\$d）",
+            AppStrings.get(R.string.skill_i18n_github_request_failed, "GitHub request failed (HTTP %1\$d)",
                 response.code,
             ),
         )
@@ -738,18 +702,12 @@ internal class PublicGitHubSkillSource(
     private fun formatRateLimitMessage(response: Response): String {
         val waitSeconds = retryAfterSeconds(response)
         return when {
-            waitSeconds == null -> AppStrings.get(
-                R.string.skill_i18n_github_rate_limited,
-                "GitHub 请求受限，请稍后重试",
+            waitSeconds == null -> AppStrings.get(R.string.skill_i18n_github_rate_limited, "GitHub rate limit reached; please try again later",
             )
-            waitSeconds >= 60L -> AppStrings.get(
-                R.string.skill_i18n_github_rate_limited_minutes,
-                "GitHub 请求受限，请约 %1\$d 分钟后重试，或直接通过 ZIP 导入",
+            waitSeconds >= 60L -> AppStrings.get(R.string.skill_i18n_github_rate_limited_minutes, "GitHub rate limit reached; retry in about %1\$d min or import the Skill via ZIP",
                 (waitSeconds + 59L) / 60L,
             )
-            else -> AppStrings.get(
-                R.string.skill_i18n_github_rate_limited_seconds,
-                "GitHub 请求受限，请约 %1\$d 秒后重试，或直接通过 ZIP 导入",
+            else -> AppStrings.get(R.string.skill_i18n_github_rate_limited_seconds, "GitHub rate limit reached; retry in about %1\$d s or import the Skill via ZIP",
                 waitSeconds,
             )
         }
@@ -799,9 +757,7 @@ internal class PublicGitHubSkillSource(
         if (closed.get()) {
             throw GitHubSkillSourceException(
                 "GITHUB_REQUEST_CANCELLED",
-                AppStrings.get(
-                    R.string.skill_i18n_github_request_cancelled,
-                    "GitHub 请求已取消",
+                AppStrings.get(R.string.skill_i18n_github_request_cancelled, "GitHub request was cancelled",
                 ),
             )
         }
@@ -813,9 +769,7 @@ internal class PublicGitHubSkillSource(
             if (Files.isSymbolicLink(path) || !Files.isDirectory(path, LinkOption.NOFOLLOW_LINKS)) {
                 throw GitHubSkillSourceException(
                     "CACHE_UNAVAILABLE",
-                    AppStrings.get(
-                        R.string.skill_i18n_cache_dir_unsafe,
-                        "Skill 下载缓存目录不安全",
+                    AppStrings.get(R.string.skill_i18n_cache_dir_unsafe, "Skill download cache directory is unsafe",
                     ),
                 )
             }
@@ -824,9 +778,7 @@ internal class PublicGitHubSkillSource(
         if (!cacheDirectory.mkdirs() || Files.isSymbolicLink(path)) {
             throw GitHubSkillSourceException(
                 "CACHE_UNAVAILABLE",
-                AppStrings.get(
-                    R.string.skill_i18n_cache_dir_create_failed,
-                    "无法创建 Skill 下载缓存",
+                AppStrings.get(R.string.skill_i18n_cache_dir_create_failed, "Unable to create the Skill download cache",
                 ),
             )
         }
@@ -848,18 +800,14 @@ internal class PublicGitHubSkillSource(
     private fun responseTooLarge(): Nothing =
         throw GitHubSkillSourceException(
             "GITHUB_RESPONSE_TOO_LARGE",
-            AppStrings.get(
-                R.string.skill_i18n_github_response_too_large,
-                "GitHub 响应超过安全上限",
+            AppStrings.get(R.string.skill_i18n_github_response_too_large, "GitHub response exceeded the safety size limit",
             ),
         )
 
     private fun archiveTooLarge(): Nothing =
         throw GitHubSkillSourceException(
             "GITHUB_ARCHIVE_TOO_LARGE",
-            AppStrings.get(
-                R.string.skill_i18n_github_archive_too_large,
-                "GitHub 仓库归档超过 %1\$d MiB 上限",
+            AppStrings.get(R.string.skill_i18n_github_archive_too_large, "GitHub repository archive exceeds the %1\$d MiB limit",
                 MAX_ARCHIVE_BYTES / 1024 / 1024,
             ),
         )

@@ -35,7 +35,7 @@ internal object SubagentContextEnvelope {
         append("access_mode: ").appendLine(if (readonly) "readonly" else "full")
         append("device_time: ").append(now.format(DateTimeFormatter.ISO_OFFSET_DATE_TIME))
             .append(" (")
-            .append(now.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.SIMPLIFIED_CHINESE))
+            .append(now.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.US))
             .append(", ")
             .append(now.zone.id)
             .appendLine(")")
@@ -52,14 +52,14 @@ internal object SubagentContextEnvelope {
             }
         }
         appendLine()
-        append("运行契约：你是主 Agent 派发的子智能体，收到的指令来自主 Agent 而非终端用户。")
-        append("主 Agent 看不到你的中间思考与工具原始结果，只能收到你结束时的最后一条回复。")
-        append("不要向终端用户直接提问；缺少前置条件或遇到权限限制时，在最终回复中清晰说明证据与缺口。")
+        append("Runtime contract: you are a subagent dispatched by the main Agent. Your instructions come from the main Agent, not the end user. ")
+        append("The main Agent cannot see your intermediate reasoning or raw tool results; it only receives your final reply. ")
+        append("Do not ask the end user questions. If prerequisites are missing or you hit a permission limit, clearly state the evidence and gaps in your final reply. ")
         if (readonly) {
-            append("当前处于只读取证锁（readonly=true）：文件写入/编辑、终端命令执行、设备与个人数据写操作、网页表单输入及屏幕 GUI 手势均已在执行器边界锁定拒绝，请仅调用只读检索与读取工具高效取证。")
+            append("You are in a read-only evidence lock (readonly=true): file writes/edits, terminal commands, device and personal-data writes, web form input, and screen GUI gestures are rejected at the executor boundary. Use only read-only search and read tools to gather evidence efficiently.")
         } else {
-            append("当前处于可执行模式：不可嵌套调用 subagent，也不可修改长期记忆（memory_write）、安装技能、创建持久守护进程（terminal_daemon）或管理定时任务。")
-            append("离屏浏览器（browser_use）已自动隔离至当前子分身专属会话；屏幕 GUI 工具受全局互斥锁排队保护，仅在确需操作无接口第三方应用时优先于后台虚拟屏执行，严禁替用户完成支付、密码输入或不可逆外发确认。")
+            append("You are in executable mode: do not nest subagent calls, and do not modify long-term memory (memory_write), install skills, create persistent daemons (terminal_daemon), or manage scheduled tasks. ")
+            append("The off-screen browser (browser_use) is isolated to this subagent's own session. Screen GUI tools are queued behind a global mutex; use them only when you must operate a third-party app that has no API, preferring them over the background virtual display. Never complete payments, password entry, or irreversible outbound confirmations on the user's behalf.")
         }
         appendLine()
         appendLine("</subagent_context>")

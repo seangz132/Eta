@@ -48,7 +48,7 @@ class AgentConversationCodecTest {
         )
 
         assertFalse(message.contentJson.contains("base64"))
-        assertTrue(message.contentJson.contains("未写入持久会话"))
+        assertTrue(message.contentJson.contains("not written to the persisted session"))
     }
 
     @Test
@@ -78,7 +78,7 @@ class AgentConversationCodecTest {
         assertTrue(encoded.length <= AgentLegacyConversationProjection.DIRECT_CHARS)
         assertTrue(decoded.isNotEmpty())
         assertFalse(decoded.first().role == "tool")
-        assertTrue(decoded.first().content.contains("容量上限已压缩"))
+        assertTrue(decoded.first().content.contains("compacted because of cross-process or persistence limits"))
         assertTrue(decoded.last().content.contains("最终答案"))
     }
 

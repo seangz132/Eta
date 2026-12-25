@@ -6,6 +6,7 @@ import io.github.mangi.eta.core.AndroidAgentLogger
 import io.github.mangi.eta.core.AppStrings
 import io.github.mangi.eta.data.model.SpeechCredentials
 import io.github.mangi.eta.data.model.SpeechSettings
+import io.github.mangi.eta.data.model.TtsProvider
 import io.github.mangi.eta.data.repository.SpeechSettingsRepository
 import java.io.Closeable
 import kotlinx.coroutines.CancellationException
@@ -48,6 +49,7 @@ internal class SpeechPlaybackController(
     private var job: Job? = null
     private var generation = 0L
     private var output: SpeechAudioOutput? = null
+    private var nativeEngine: NativeSpeechEngine? = null
     private var lease: SpeechAudioLease? = null
     private var playbackActive = false
 
@@ -66,16 +68,27 @@ internal class SpeechPlaybackController(
                 if (readable.isBlank()) {
                     throw SpeechFailure(
                         SpeechErrorCode.NO_SPEECH,
-                        AppStrings.get(R.string.voice_i18n_playback_no_readable_text, "这条消息没有可朗读的正文"),
+                        AppStrings.get(R.string.voice_i18n_playback_no_readable_text, "This message has no readable text"),
                     )
                 }
                 if (readable.length > 30_000) {
                     throw SpeechFailure(
                         SpeechErrorCode.CONFIGURATION,
-                        AppStrings.get(R.string.voice_i18n_playback_text_too_long, "正文过长，请选择较短的回答朗读"),
+                        AppStrings.get(R.string.voice_i18n_playback_text_too_long, "The text is too long. Choose a shorter answer to read aloud."),
                     )
                 }
                 lease?.requestPlaybackFocus { beforePlayback(); playbackActive = true }
+                if (config.tts == TtsProvider.ANDROID_NATIVE) {
+                    val engine = NativeSpeechEngine(context)
+                    nativeEngine = engine
+                    engine.speak(readable, config.language.ifBlank { "en-US" }) {
+                        scope.launch(Dispatchers.Main.immediate) {
+                            if (session == generation) mutableState.value = SpeechPlaybackState(messageId)
+                        }
+                    }
+                    if (session == generation) stop()
+                    return@launch
+                }
                 val player = createOutput()
                 output = player
                 playChunks(config, secrets, SpeechText.chunks(readable), player) {
@@ -173,6 +186,7 @@ internal class SpeechPlaybackController(
     fun stop() {
         generation++
         output?.close(); output = null
+        nativeEngine?.stop(); nativeEngine = null
         job?.cancel(); job = null
         lease?.close(); lease = null
         if (playbackActive) afterPlayback()

@@ -324,7 +324,7 @@ internal object BrowserSnapshotScript {
             if (!el) return '';
             var direct = el.getAttribute('aria-label') || el.getAttribute('placeholder') || el.getAttribute('title');
             if (direct) return clean(direct, 60);
-            if (isSensitive(el)) return '密码/验证码输入框';
+            if (isSensitive(el)) return 'Password/verification code field';
             return clean(el.textContent, 60);
           }
 
@@ -336,11 +336,11 @@ internal object BrowserSnapshotScript {
           if (REF) {
             var state = globalThis.__etaBrowserSnapshot;
             if (!state || (SNAP && state.snapshotId !== SNAP)) {
-              return JSON.stringify({ ok: false, code: 'STALE_SNAPSHOT', message: '元素快照已过期，请先重新调用 snapshot' });
+              return JSON.stringify({ ok: false, code: 'STALE_SNAPSHOT', message: 'Element snapshot is stale; call snapshot again first' });
             }
             var entry = state.elements && state.elements.get(REF);
             if (!entry || !entry.el || !entry.el.isConnected) {
-              return JSON.stringify({ ok: false, code: 'STALE_ELEMENT', message: '目标元素已从页面移除，请重新 snapshot' });
+              return JSON.stringify({ ok: false, code: 'STALE_ELEMENT', message: 'Target element was removed from the page; snapshot again' });
             }
             target = entry.el;
             doc = entry.doc || document;
@@ -348,22 +348,22 @@ internal object BrowserSnapshotScript {
             oy = entry.oy || 0;
           } else if (SEL) {
             target = document.querySelector(SEL);
-            if (!target) return JSON.stringify({ ok: false, code: 'TARGET_NOT_FOUND', message: '未找到匹配的网页元素' });
+            if (!target) return JSON.stringify({ ok: false, code: 'TARGET_NOT_FOUND', message: 'No matching page element found' });
           } else if (CX !== null && CY !== null) {
             target = deepHit(document, CX, CY);
-            if (!target) return JSON.stringify({ ok: false, code: 'TARGET_NOT_FOUND', message: '指定坐标处没有网页元素' });
+            if (!target) return JSON.stringify({ ok: false, code: 'TARGET_NOT_FOUND', message: 'No page element at the specified coordinates' });
           }
 
-          if (!target) return JSON.stringify({ ok: false, code: 'TARGET_NOT_FOUND', message: '未找到目标网页元素' });
+          if (!target) return JSON.stringify({ ok: false, code: 'TARGET_NOT_FOUND', message: 'Target page element not found' });
           if (target.disabled || target.getAttribute('aria-disabled') === 'true') {
-            return JSON.stringify({ ok: false, code: 'TARGET_DISABLED', message: '目标网页元素当前处于禁用状态' });
+            return JSON.stringify({ ok: false, code: 'TARGET_DISABLED', message: 'Target page element is currently disabled' });
           }
           if (REQUIRE_EDITABLE) {
             var tag = (target.tagName || '').toLowerCase();
             var isEditable = target.isContentEditable || tag === 'textarea' ||
               (tag === 'input' && ['hidden','file','button','submit','reset','image','checkbox','radio'].indexOf((target.type || 'text').toLowerCase()) < 0);
             if (!isEditable || target.readOnly) {
-              return JSON.stringify({ ok: false, code: 'TARGET_NOT_EDITABLE', message: '目标网页元素不可输入' });
+              return JSON.stringify({ ok: false, code: 'TARGET_NOT_EDITABLE', message: 'Target page element is not editable' });
             }
           }
 
@@ -406,8 +406,8 @@ internal object BrowserSnapshotScript {
               ok: false,
               code: 'TARGET_OCCLUDED',
               message: occluder
-                ? ('目标元素被 ' + describeNode(occluder) + ' 遮挡，请先关闭遮罩或滚动页面')
-                : '目标元素不在可见视口范围内',
+                ? ('Target element is covered by ' + describeNode(occluder) + '; close the overlay or scroll the page first')
+                : 'Target element is outside the visible viewport',
               occluder: occluder ? describeNode(occluder) : null
             });
           }
@@ -552,7 +552,7 @@ internal object BrowserSnapshotScript {
           var target = null;
           if (REF) {
             var st = globalThis.__etaBrowserSnapshot;
-            if (!st || (SNAP && st.snapshotId !== SNAP)) return JSON.stringify({ ok: false, code: 'STALE_SNAPSHOT', message: '元素快照已过期，请先重新 snapshot' });
+            if (!st || (SNAP && st.snapshotId !== SNAP)) return JSON.stringify({ ok: false, code: 'STALE_SNAPSHOT', message: 'Element snapshot is stale; snapshot again first' });
             var entry = st.elements && st.elements.get(REF);
             target = entry && entry.el && entry.el.isConnected ? entry.el : null;
           } else if (SEL) {
@@ -560,7 +560,7 @@ internal object BrowserSnapshotScript {
           } else if (CX !== null && CY !== null) {
             target = document.elementFromPoint(CX, CY);
           }
-          if (!target) return JSON.stringify({ ok: false, code: 'TARGET_NOT_FOUND', message: '未找到目标输入框' });
+          if (!target) return JSON.stringify({ ok: false, code: 'TARGET_NOT_FOUND', message: 'Target input field not found' });
           target.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
           target.focus({ preventScroll: true });
 
@@ -627,7 +627,7 @@ internal object BrowserSnapshotScript {
           var target = null;
           if (REF) {
             var st = globalThis.__etaBrowserSnapshot;
-            if (!st || (SNAP && st.snapshotId !== SNAP)) return JSON.stringify({ ok: false, code: 'STALE_SNAPSHOT', message: '元素快照已过期，请重新 snapshot' });
+            if (!st || (SNAP && st.snapshotId !== SNAP)) return JSON.stringify({ ok: false, code: 'STALE_SNAPSHOT', message: 'Element snapshot is stale; snapshot again' });
             var entry = st.elements && st.elements.get(REF);
             target = entry && entry.el && entry.el.isConnected ? entry.el : null;
           } else if (SEL) {
@@ -635,7 +635,7 @@ internal object BrowserSnapshotScript {
           } else if (CX !== null && CY !== null) {
             target = document.elementFromPoint(CX, CY);
           }
-          if (!target) return JSON.stringify({ ok: false, code: 'TARGET_NOT_FOUND', message: '未找到目标元素' });
+          if (!target) return JSON.stringify({ ok: false, code: 'TARGET_NOT_FOUND', message: 'Target element not found' });
           target.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
           var r = target.getBoundingClientRect();
           var px = r.left + r.width / 2;
@@ -681,14 +681,14 @@ internal object BrowserSnapshotScript {
           var SEL = $selLit;
           if (REF) {
             var st = globalThis.__etaBrowserSnapshot;
-            if (!st || (SNAP && st.snapshotId !== SNAP)) return JSON.stringify({ ok: false, code: 'STALE_SNAPSHOT', message: '元素快照已过期，请重新 snapshot' });
+            if (!st || (SNAP && st.snapshotId !== SNAP)) return JSON.stringify({ ok: false, code: 'STALE_SNAPSHOT', message: 'Element snapshot is stale; snapshot again' });
             var entry = st.elements && st.elements.get(REF);
             target = entry && entry.el && entry.el.isConnected ? entry.el : null;
           } else if (SEL) {
             target = document.querySelector(SEL);
           }
-          if (!target) return JSON.stringify({ ok: false, code: 'TARGET_NOT_FOUND', message: '未找到下拉选择框' });
-          if (target.tagName !== 'SELECT') return JSON.stringify({ ok: false, code: 'UNSUPPORTED_ELEMENT', message: '目标不是 select 下拉框' });
+          if (!target) return JSON.stringify({ ok: false, code: 'TARGET_NOT_FOUND', message: 'Dropdown not found' });
+          if (target.tagName !== 'SELECT') return JSON.stringify({ ok: false, code: 'UNSUPPORTED_ELEMENT', message: 'Target is not a select dropdown' });
           var opts = Array.from(target.options || []);
           var wantVal = $valLit;
           var wantLbl = $lblLit;
@@ -697,15 +697,15 @@ internal object BrowserSnapshotScript {
           if (wantVal !== null) chosen = opts.find(function(o) { return o.value === wantVal; });
           else if (wantLbl !== null) chosen = opts.find(function(o) { return o.label === wantLbl || o.text === wantLbl; });
           else if (wantIdx !== null) chosen = target.options.item(wantIdx);
-          if (!chosen) return JSON.stringify({ ok: false, code: 'ELEMENT_NOT_FOUND', message: '未找到匹配的下拉选项' });
-          if (chosen.disabled) return JSON.stringify({ ok: false, code: 'TARGET_DISABLED', message: '目标选项处于禁用状态' });
+          if (!chosen) return JSON.stringify({ ok: false, code: 'ELEMENT_NOT_FOUND', message: 'No matching dropdown option found' });
+          if (chosen.disabled) return JSON.stringify({ ok: false, code: 'TARGET_DISABLED', message: 'Target option is disabled' });
           target.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
           target.selectedIndex = chosen.index;
           target.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
           target.dispatchEvent(new Event('change', { bubbles: true, composed: true }));
           var cur = target.options[target.selectedIndex];
           var kept = cur === chosen;
-          if (!kept) return JSON.stringify({ ok: false, code: 'SELECTION_REVERTED', message: '页面重置了所选下拉项' });
+          if (!kept) return JSON.stringify({ ok: false, code: 'SELECTION_REVERTED', message: 'The page reset the selected dropdown item' });
           return JSON.stringify({
             ok: true,
             value: { selected_index: chosen.index, selected_value: chosen.value, selected_label: chosen.label || chosen.text }
@@ -727,22 +727,22 @@ internal object BrowserSnapshotScript {
           var SEL = $selLit;
           if (REF) {
             var st = globalThis.__etaBrowserSnapshot;
-            if (!st || (SNAP && st.snapshotId !== SNAP)) return JSON.stringify({ ok: false, code: 'STALE_SNAPSHOT', message: '元素快照已过期，请重新 snapshot' });
+            if (!st || (SNAP && st.snapshotId !== SNAP)) return JSON.stringify({ ok: false, code: 'STALE_SNAPSHOT', message: 'Element snapshot is stale; snapshot again' });
             var entry = st.elements && st.elements.get(REF);
             target = entry && entry.el && entry.el.isConnected ? entry.el : null;
           } else if (SEL) {
             target = document.querySelector(SEL);
           }
-          if (!target) return JSON.stringify({ ok: false, code: 'TARGET_NOT_FOUND', message: '未找到目标勾选控件' });
+          if (!target) return JSON.stringify({ ok: false, code: 'TARGET_NOT_FOUND', message: 'Target checkable control not found' });
           var role = (target.getAttribute('role') || '').toLowerCase();
           var isNative = target.tagName === 'INPUT' && (target.type === 'checkbox' || target.type === 'radio');
           var isAria = role === 'checkbox' || role === 'radio' || role === 'switch';
-          if (!isNative && !isAria) return JSON.stringify({ ok: false, code: 'UNSUPPORTED_ELEMENT', message: '目标不是复选框、单选框或开关' });
+          if (!isNative && !isAria) return JSON.stringify({ ok: false, code: 'UNSUPPORTED_ELEMENT', message: 'Target is not a checkbox, radio button, or switch' });
           target.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
           var current = isNative ? Boolean(target.checked) : (target.getAttribute('aria-checked') === 'true');
           if (current !== $checked) target.click();
           var after = isNative ? Boolean(target.checked) : (target.getAttribute('aria-checked') === 'true');
-          if (after !== $checked) return JSON.stringify({ ok: false, code: 'STATE_UNCHANGED', message: '控件未能切换到预期勾选状态' });
+          if (after !== $checked) return JSON.stringify({ ok: false, code: 'STATE_UNCHANGED', message: 'Control did not switch to the expected checked state' });
           return JSON.stringify({ ok: true, value: { checked: after } });
         })();
         """.trimIndent()

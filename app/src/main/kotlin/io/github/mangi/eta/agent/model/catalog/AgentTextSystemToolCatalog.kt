@@ -10,10 +10,10 @@ internal object AgentTextSystemToolCatalog {
             .put(
                 AgentToolSchema.function(
                     name = "type_text",
-                    description = "向输入框写入文本，结果会读回校验。默认 mode=replace 把整个输入框替换为 text，text 为空即清空；" +
-                        "mode=append 在当前光标处插入。指定 index 时写入该 editable 节点，不必先点击；不指定时写入当前输入焦点。" +
-                        "submit=true 写入后按输入法回车，用于搜索、发送；结果 submitted=false 时说明文本已写入但未提交，改为点击发送按钮，不要重复输入。" +
-                        "中文、emoji、长文本都直接传入，无需借助剪贴板。",
+                    description = "Write text into an input field and read it back to verify. Default mode=replace replaces the whole field with text; an empty text clears it. " +
+                        "mode=append inserts at the current cursor. When index is specified, write to that editable node without tapping first; otherwise write to the current input focus. " +
+                        "submit=true presses the IME Enter key after writing, for search or send. If the result has submitted=false, the text was written but not submitted; tap the send button instead of typing again. " +
+                        "Chinese, emoji, and long text can all be passed directly; the clipboard is not needed.",
                     parameters = JSONObject()
                         .put("type", "object")
                         .put(
@@ -25,25 +25,25 @@ internal object AgentTextSystemToolCatalog {
                                     JSONObject()
                                         .put("type", "string")
                                         .put("enum", JSONArray().put("replace").put("append"))
-                                        .put("description", "replace 整体替换（默认），append 在光标处插入。"),
+                                        .put("description", "replace replaces the whole field (default); append inserts at the cursor."),
                                 )
                                 .put(
                                     "index",
                                     JSONObject()
                                         .put("type", "integer")
-                                        .put("description", "可选，editable 节点 index；仅 replace 可用，必须同时传入同一次观察的 observation_id。"),
+                                        .put("description", "Optional editable node index; available only with replace, and the observation_id from the same observation must also be passed."),
                                 )
                                 .put(
                                     "observation_id",
                                     JSONObject()
                                         .put("type", "string")
-                                        .put("description", "指定 index 时必传，与 index 来自同一次最近的观察。"),
+                                        .put("description", "Required when index is specified; must come from the same most recent observation as index."),
                                 )
                                 .put(
                                     "submit",
                                     JSONObject()
                                         .put("type", "boolean")
-                                        .put("description", "写入后按输入法回车提交，默认 false。"),
+                                        .put("description", "After writing, press the IME Enter key to submit; default false."),
                                 )
                         )
                         .put("required", JSONArray().put("text"))
@@ -52,7 +52,7 @@ internal object AgentTextSystemToolCatalog {
             .put(
                 AgentToolSchema.function(
                     name = "set_clipboard",
-                    description = "把文本写入系统剪贴板，供用户自行粘贴或跨应用复制；向当前输入框输入文本请直接使用 type_text，无需借助剪贴板。",
+                    description = "Write text to the system clipboard so the user can paste it or copy it across apps. To enter text into the current input field, use type_text directly; the clipboard is not needed.",
                     parameters = JSONObject()
                         .put("type", "object")
                         .put(
@@ -69,7 +69,7 @@ internal object AgentTextSystemToolCatalog {
             .put(
                 AgentToolSchema.function(
                     name = "get_clipboard",
-                    description = "读取系统剪贴板文本。Android 版本或后台限制可能导致读取失败。",
+                    description = "Read text from the system clipboard. Android version or background restrictions may cause the read to fail.",
                     parameters = JSONObject()
                         .put("type", "object")
                         .put("properties", JSONObject())
@@ -78,7 +78,7 @@ internal object AgentTextSystemToolCatalog {
             .put(
                 AgentToolSchema.function(
                     name = "press_key",
-                    description = "按系统按键或全局动作。BACK/HOME/RECENTS/NOTIFICATIONS/QUICK_SETTINGS 优先走无障碍全局动作；ENTER 优先走输入法回车。",
+                    description = "Press a system key or global action. BACK/HOME/RECENTS/NOTIFICATIONS/QUICK_SETTINGS prefer accessibility global actions; ENTER prefers the IME Enter key.",
                     parameters = JSONObject()
                         .put("type", "object")
                         .put(
@@ -107,7 +107,7 @@ internal object AgentTextSystemToolCatalog {
             .put(
                 AgentToolSchema.function(
                     name = "wait",
-                    description = "等待一段时间，让动画、网络加载或页面跳转完成。不要用它代替 wait_for_text/wait_for_package 的可验证等待。",
+                    description = "Wait for a period so animations, network loading, or page transitions can finish. Do not use this instead of the verifiable waits wait_for_text/wait_for_package.",
                     parameters = JSONObject()
                         .put("type", "object")
                         .put(
@@ -117,7 +117,7 @@ internal object AgentTextSystemToolCatalog {
                                     "duration_ms",
                                     JSONObject()
                                         .put("type", "integer")
-                                        .put("description", "等待时长，100 到 30000，默认 1000。")
+                                        .put("description", "Wait duration, 100 to 30000; default 1000.")
                                 )
                         )
                 )
@@ -125,7 +125,7 @@ internal object AgentTextSystemToolCatalog {
             .put(
                 AgentToolSchema.function(
                     name = "wait_for_text",
-                    description = "等待当前屏幕出现指定文本或描述，适合点击后确认页面已到达、列表加载完成、弹窗出现。",
+                    description = "Wait until specified text or a description appears on the current screen. Useful after a tap to confirm the page arrived, a list finished loading, or a dialog appeared.",
                     parameters = JSONObject()
                         .put("type", "object")
                         .put(
@@ -136,20 +136,20 @@ internal object AgentTextSystemToolCatalog {
                                     "timeout_ms",
                                     JSONObject()
                                         .put("type", "integer")
-                                        .put("description", "最长等待时间，500 到 60000，默认 10000。")
+                                        .put("description", "Maximum wait time, 500 to 60000; default 10000.")
                                 )
                                 .put(
                                     "include_desc",
                                     JSONObject()
                                         .put("type", "boolean")
-                                        .put("description", "是否匹配 content-desc，默认 true。")
+                                        .put("description", "Whether to match content-desc; default true.")
                                 )
                                 .put(
                                     "match",
                                     JSONObject()
                                         .put("type", "string")
                                         .put("enum", JSONArray().put("contains").put("exact").put("prefix").put("regex"))
-                                        .put("description", "匹配方式，默认 contains。")
+                                        .put("description", "Match mode; default contains.")
                                 )
                         )
                         .put("required", JSONArray().put("text"))
@@ -158,7 +158,7 @@ internal object AgentTextSystemToolCatalog {
             .put(
                 AgentToolSchema.function(
                     name = "wait_for_package",
-                    description = "等待指定 Android package 到前台，适合 launch_app/open_uri 后确认目标应用已打开。",
+                    description = "Wait until the specified Android package is in the foreground. Useful after launch_app/open_uri to confirm the target app has opened.",
                     parameters = JSONObject()
                         .put("type", "object")
                         .put(
@@ -169,7 +169,7 @@ internal object AgentTextSystemToolCatalog {
                                     "timeout_ms",
                                     JSONObject()
                                         .put("type", "integer")
-                                        .put("description", "最长等待时间，500 到 60000，默认 10000。")
+                                        .put("description", "Maximum wait time, 500 to 60000; default 10000.")
                                 )
                         )
                         .put("required", JSONArray().put("package_name"))
@@ -178,7 +178,7 @@ internal object AgentTextSystemToolCatalog {
             .put(
                 AgentToolSchema.function(
                     name = "open_system_panel",
-                    description = "打开通知栏或快捷设置面板。",
+                    description = "Open the notification shade or Quick Settings panel.",
                     parameters = JSONObject()
                         .put("type", "object")
                         .put(

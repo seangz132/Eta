@@ -379,7 +379,7 @@ internal class BrowserFrameBridge {
               }
               function runAction(msg) {
                 var el = refStore.map.get(msg.ref);
-                if (!el || !el.isConnected) return { ok: false, code: 'STALE_ELEMENT', message: '子框架元素已过期，请重新 snapshot' };
+                if (!el || !el.isConnected) return { ok: false, code: 'STALE_ELEMENT', message: 'Subframe element is stale; snapshot again' };
                 el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
                 var r = el.getBoundingClientRect();
                 var sensitive = isSensitive(el);
@@ -418,25 +418,25 @@ internal class BrowserFrameBridge {
                 }
                 if (msg.cmd === 'set_checked') {
                   if (el.tagName !== 'INPUT' || (el.type !== 'checkbox' && el.type !== 'radio')) {
-                    return { ok: false, code: 'UNSUPPORTED_ELEMENT', message: '目标不是可勾选控件' };
+                    return { ok: false, code: 'UNSUPPORTED_ELEMENT', message: 'Target is not a checkable control' };
                   }
                   if (Boolean(el.checked) !== Boolean(msg.checked)) el.click();
                   return { ok: Boolean(el.checked) === Boolean(msg.checked), checked: Boolean(el.checked), label: nameOf(el) };
                 }
                 if (msg.cmd === 'select_option') {
-                  if (el.tagName !== 'SELECT') return { ok: false, code: 'UNSUPPORTED_ELEMENT', message: '目标不是下拉选择框' };
+                  if (el.tagName !== 'SELECT') return { ok: false, code: 'UNSUPPORTED_ELEMENT', message: 'Target is not a dropdown' };
                   var opt = null;
                   var opts = Array.from(el.options || []);
                   if (msg.value != null) opt = opts.find(function(o) { return o.value === msg.value; });
                   else if (msg.label != null) opt = opts.find(function(o) { return o.label === msg.label || o.text === msg.label; });
                   else if (typeof msg.index === 'number') opt = el.options.item(msg.index);
-                  if (!opt) return { ok: false, code: 'ELEMENT_NOT_FOUND', message: '未找到指定下拉选项' };
+                  if (!opt) return { ok: false, code: 'ELEMENT_NOT_FOUND', message: 'Specified dropdown option not found' };
                   el.selectedIndex = opt.index;
                   el.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
                   el.dispatchEvent(new Event('change', { bubbles: true, composed: true }));
                   return { ok: true, value: opt.value, label: opt.label || opt.text };
                 }
-                return { ok: false, code: 'INVALID_ACTION', message: '子框架不支持该命令' };
+                return { ok: false, code: 'INVALID_ACTION', message: 'Subframe does not support this command' };
               }
               bridge.onmessage = function(ev) {
                 try {

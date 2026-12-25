@@ -186,7 +186,7 @@ internal fun AccessibilityNodeInfo.incrementalTextValidationError(): AgentAccess
     if (isPassword || currentText == null) {
         return AgentAccessibilityService.NodeActionResult.failure(
             "TEXT_CONTENT_UNAVAILABLE",
-            "当前输入框不允许可靠读取已有文本；请用 replace_text 提供完整值",
+            "The current field does not allow reliable reading of existing text; provide the full value with replace_text",
         )
     }
     if (
@@ -200,7 +200,7 @@ internal fun AccessibilityNodeInfo.incrementalTextValidationError(): AgentAccess
     ) {
         return AgentAccessibilityService.NodeActionResult.failure(
             "TEXT_SELECTION_UNAVAILABLE",
-            "当前输入框未提供可靠光标或选区；请用 replace_text 提供完整值",
+            "The current field did not provide a reliable cursor or selection; provide the full value with replace_text",
         )
     }
     return null

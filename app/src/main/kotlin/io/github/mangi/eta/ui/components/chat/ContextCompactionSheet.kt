@@ -109,7 +109,7 @@ internal fun extractCompactionHistoryIndex(
         val isSummary = message.contextSummary ||
             message.compactedUserTurns > 0 ||
             message.compactionArchiveId.isNotBlank() ||
-            message.content.startsWith(COMPACTION_HEADER_PREFIX)
+            isCompactionHeader(message.content)
         if (!isSummary) return@forEach
         val cleaned = stripCompactionMachineHeader(message.content)
         if (cleaned.isBlank()) return@forEach
@@ -129,7 +129,7 @@ internal fun extractCompactionHistoryIndex(
 /** 剥离注入给模型阅读的内部归档指令头，让面板中直接展示清晰可读的摘要正文。 */
 internal fun stripCompactionMachineHeader(content: String): String {
     val trimmed = content.trim()
-    if (!trimmed.startsWith(COMPACTION_HEADER_PREFIX)) return trimmed
+    if (!isCompactionHeader(trimmed)) return trimmed
     val headerEnd = trimmed.indexOf("]\n")
     return if (headerEnd >= 0) trimmed.substring(headerEnd + 2).trim() else trimmed
 }
@@ -465,4 +465,8 @@ private fun ContextCompactionSheetBody(
     }
 }
 
-private const val COMPACTION_HEADER_PREFIX = "[Eta 上下文摘要"
+private const val COMPACTION_HEADER_PREFIX = "[Eta context summary"
+private const val LEGACY_COMPACTION_HEADER_PREFIX = "[Eta 上下文摘要"
+
+private fun isCompactionHeader(content: String): Boolean =
+    content.startsWith(COMPACTION_HEADER_PREFIX) || content.startsWith(LEGACY_COMPACTION_HEADER_PREFIX)

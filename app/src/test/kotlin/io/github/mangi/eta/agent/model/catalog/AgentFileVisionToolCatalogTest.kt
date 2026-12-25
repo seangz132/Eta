@@ -10,8 +10,8 @@ class AgentFileVisionToolCatalogTest {
     fun readImageFollowsFileToolsInsteadOfPersonalDataReads() {
         assertFalse("read_image" in names(terminalTools = false, sensitiveReads = true))
         assertTrue("read_image" in names(terminalTools = true, sensitiveReads = false))
-        assertTrue(readImageDescription().contains("同一轮最多调用一次"))
-        assertTrue(readImageDescription().contains("下一轮读取下一张"))
+        assertTrue(readImageDescription().contains("at most once per turn"))
+        assertTrue(readImageDescription().contains("read the next image on a later turn"))
     }
 
     private fun readImageDescription(): String {

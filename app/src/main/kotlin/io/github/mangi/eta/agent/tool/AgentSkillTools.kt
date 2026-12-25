@@ -48,9 +48,9 @@ internal class AgentSkillTools(
     }
 
     fun list(args: JSONObject): String {
-        if (skillTreeMutationUncertain.get()) return nextTurnRequired("Skill 树")
+        if (skillTreeMutationUncertain.get()) return nextTurnRequired("Skill tree")
         val indexService = skillIndexService
-            ?: return errorResult("SKILLS_UNAVAILABLE", "技能服务未初始化")
+            ?: return errorResult("SKILLS_UNAVAILABLE", "Skill service is not initialized")
         val query = args.optString("query").trim().lowercase()
         val limit = args.optInt("limit", 50).coerceIn(1, 200)
         val entries = indexService.listInstalledSkills()
@@ -90,21 +90,21 @@ internal class AgentSkillTools(
     }
 
     fun read(args: JSONObject): String {
-        if (skillTreeMutationUncertain.get()) return nextTurnRequired("Skill 树")
+        if (skillTreeMutationUncertain.get()) return nextTurnRequired("Skill tree")
         val indexService = skillIndexService
-            ?: return errorResult("SKILLS_UNAVAILABLE", "技能服务未初始化")
+            ?: return errorResult("SKILLS_UNAVAILABLE", "Skill service is not initialized")
         val loader = skillLoader
-            ?: return errorResult("SKILLS_UNAVAILABLE", "技能加载器未初始化")
+            ?: return errorResult("SKILLS_UNAVAILABLE", "Skill loader is not initialized")
         val skillId = args.optString("skillId").trim()
-        if (skillId.isBlank()) return errorResult("MISSING_PARAM", "缺少 skillId")
+        if (skillId.isBlank()) return errorResult("MISSING_PARAM", "Missing skillId")
         val maxChars = args.optInt("maxChars", 16_000).coerceIn(512, 64_000)
         val entry = indexService.findInstalledSkill(skillId)
-            ?: return errorResult("NOT_FOUND", "未找到 skill：$skillId")
+            ?: return errorResult("NOT_FOUND", "Skill not found: $skillId")
         if (!isVisibleInCurrentRun(entry.id)) return nextTurnRequired(entry.id)
         val compat = SkillCompatibilityChecker.evaluate(entry)
-        if (!compat.available) return errorResult("INCOMPATIBLE", compat.reason ?: "当前环境不可用")
-        val resolved = loader.load(entry, "agent 主动读取 skill")
-            ?: return errorResult("READ_FAILED", "读取 SKILL.md 失败：${entry.skillFilePath}")
+        if (!compat.available) return errorResult("INCOMPATIBLE", compat.reason ?: "Current environment is unavailable")
+        val resolved = loader.load(entry, "agent requested skill read")
+            ?: return errorResult("READ_FAILED", "Failed to read SKILL.md: ${entry.skillFilePath}")
         val body = if (resolved.bodyMarkdown.length <= maxChars) {
             resolved.bodyMarkdown
         } else {
@@ -130,22 +130,22 @@ internal class AgentSkillTools(
     }
 
     fun readResource(args: JSONObject): String {
-        if (skillTreeMutationUncertain.get()) return nextTurnRequired("Skill 树")
+        if (skillTreeMutationUncertain.get()) return nextTurnRequired("Skill tree")
         val indexService = skillIndexService
-            ?: return errorResult("SKILLS_UNAVAILABLE", "技能服务未初始化")
+            ?: return errorResult("SKILLS_UNAVAILABLE", "Skill service is not initialized")
         val reader = skillResourceReader
-            ?: return errorResult("SKILLS_UNAVAILABLE", "Skill 资源读取器未初始化")
+            ?: return errorResult("SKILLS_UNAVAILABLE", "Skill resource reader is not initialized")
         val skillId = args.getString("skillId").trim()
         val relativePath = args.getString("relativePath").trim()
         val maxChars = args.optInt("maxChars", 16_000).coerceIn(512, 64_000)
         val entry = indexService.findInstalledSkill(skillId)
-            ?: return errorResult("NOT_FOUND", "未找到已启用 Skill：$skillId")
+            ?: return errorResult("NOT_FOUND", "Enabled skill not found: $skillId")
         if (!isVisibleInCurrentRun(entry.id)) return nextTurnRequired(entry.id)
         val compatibility = SkillCompatibilityChecker.evaluate(entry)
         if (!compatibility.available) {
             return errorResult(
                 "INCOMPATIBLE",
-                compatibility.reason ?: "当前环境不可用",
+                compatibility.reason ?: "Current environment is unavailable",
             )
         }
         return when (val result = reader.readText(entry, relativePath)) {
@@ -180,7 +180,7 @@ internal class AgentSkillTools(
 
     fun listCurated(): String {
         val source = githubSkillSource
-            ?: return errorResult("SKILL_INSTALLER_UNAVAILABLE", "GitHub Skill 服务未初始化")
+            ?: return errorResult("SKILL_INSTALLER_UNAVAILABLE", "GitHub Skill service is not initialized")
         return skillSourceResult {
             val inspection = source.listCurated()
             rememberInspection(
@@ -194,7 +194,7 @@ internal class AgentSkillTools(
 
     fun inspectGitHub(args: JSONObject): String {
         val source = githubSkillSource
-            ?: return errorResult("SKILL_INSTALLER_UNAVAILABLE", "GitHub Skill 服务未初始化")
+            ?: return errorResult("SKILL_INSTALLER_UNAVAILABLE", "GitHub Skill service is not initialized")
         return skillSourceResult {
             val repository = GitHubSkillRepositoryParser.resolve(
                 repository = args.getString("repository"),
@@ -226,7 +226,7 @@ internal class AgentSkillTools(
             if (replaceExisting && selectedPaths.size != 1) {
                 return@skillSourceResult errorResult(
                     "SKILL_REPLACE_SCOPE_TOO_BROAD",
-                    "一次只能替换一个 Skill 路径；请逐个重试",
+                    "Only one Skill path can be replaced at a time; retry one by one",
                 )
             }
             val expectedReplacementId = args.optString("expectedReplacementId").trim()
@@ -242,7 +242,7 @@ internal class AgentSkillTools(
                     inspectionKey(requestedRepository.slug, requestedRepository.ref),
                 ] ?: return@skillSourceResult errorResult(
                     "SKILL_INSPECTION_REQUIRED",
-                    "安装前必须在本轮先检查同一仓库与 ref 的 Skill 候选",
+                    "Inspect Skill candidates from the same repository and ref in this turn before installing",
                 )
                 val invalidSelection = selectedPaths.firstOrNull {
                     it !in snapshot.candidatesByPath
@@ -250,7 +250,7 @@ internal class AgentSkillTools(
                 if (invalidSelection != null) {
                     return@skillSourceResult errorResult(
                         "INVALID_SKILL_SELECTION",
-                        "所选路径不在本轮检查返回的候选中：$invalidSelection",
+                        "Selected path is not in the candidates returned by this turn's inspection: $invalidSelection",
                     )
                 }
                 val snapshotPrefix = snapshot.prefix
@@ -262,7 +262,7 @@ internal class AgentSkillTools(
                 ) {
                     return@skillSourceResult errorResult(
                         "INVALID_SKILL_SELECTION",
-                        "所选路径不在本轮检查的目录范围内",
+                        "Selected path is outside the directory range inspected this turn",
                     )
                 }
                 requestedRepository.copy(ref = snapshot.commitSha)
@@ -274,24 +274,24 @@ internal class AgentSkillTools(
             ) {
                 return@skillSourceResult errorResult(
                     "INVALID_SKILL_SELECTION",
-                    "所选路径不在 GitHub URL 指定目录内",
+                    "Selected path is outside the directory specified by the GitHub URL",
                 )
             }
             val source = githubSkillSource
                 ?: return@skillSourceResult errorResult(
                     "SKILL_INSTALLER_UNAVAILABLE",
-                    "GitHub Skill 服务未初始化",
+                    "GitHub Skill service is not initialized",
                 )
             val installer = skillPackageInstaller
                 ?: return@skillSourceResult errorResult(
                     "SKILL_INSTALLER_UNAVAILABLE",
-                    "Skill 安装器未初始化",
+                    "Skill installer is not initialized",
                 )
             source.downloadArchive(repository).use { archive ->
                 if (isClosed()) {
                     return@skillSourceResult errorResult(
                         "SKILL_INSTALL_CANCELLED",
-                        "Skill 安装已取消，未提交文件",
+                        "Skill install was cancelled; no files were committed",
                     )
                 }
                 val result = installer.installRepositoryZip(
@@ -373,7 +373,7 @@ internal class AgentSkillTools(
     ): String? {
         val pending = pendingSkillConflict.get() ?: return errorResult(
             "SKILL_REPLACE_CAPABILITY_REQUIRED",
-            "没有可供精确重放的 Skill 冲突",
+            "No Skill conflict is available for exact replay",
         )
         if (
             !requestedRepository.slug.equals(pending.repository, ignoreCase = true) ||
@@ -383,7 +383,7 @@ internal class AgentSkillTools(
         ) {
             return errorResult(
                 "SKILL_REPLACE_CAPABILITY_MISMATCH",
-                "覆盖参数必须精确重放冲突结果中的仓库、commitSha、路径与 Skill ID",
+                "Overwrite parameters must exactly replay the repository, commitSha, path, and Skill ID from the conflict result",
             )
         }
         return null
@@ -396,7 +396,7 @@ internal class AgentSkillTools(
 
     private fun nextTurnRequired(skillId: String): String = errorResult(
         "NEXT_TURN_REQUIRED",
-        "Skill $skillId 在本轮已安装或变更，将从下一轮对话开始可用",
+        "Skill $skillId was installed or changed this turn and will be available from the next conversation turn",
     )
 
     private fun installResult(
@@ -426,7 +426,7 @@ internal class AgentSkillTools(
                 .put("installed", installed)
                 .put("available", "next_turn")
                 .put("scriptsExecuted", false)
-                .put("message", "Skill 已安装并启用，将从下一轮对话开始可用；安装过程未执行脚本")
+                .put("message", "Skill installed and enabled; it will be available from the next conversation turn. No scripts were run during install")
                 .toString()
         }
         is SkillInstallResult.Conflict -> {
@@ -455,7 +455,7 @@ internal class AgentSkillTools(
             JSONObject()
                 .put("ok", false)
                 .put("code", "SKILL_CONFLICT")
-                .put("message", "Skill 已存在；可替换的单个用户 Skill 可按返回参数直接重试，内置 Skill 不可覆盖")
+                .put("message", "Skill already exists; a replaceable single user Skill can be retried with the returned parameters. Built-in Skills cannot be overwritten")
                 .put("repository", repository)
                 .put("ref", ref)
                 .put("commitSha", commitSha)
@@ -477,7 +477,7 @@ internal class AgentSkillTools(
     private inline fun skillSourceResult(block: () -> String): String = try {
         block()
     } catch (failure: GitHubSkillSourceException) {
-        errorResult(failure.code, failure.message ?: "GitHub Skill 请求失败")
+        errorResult(failure.code, failure.message ?: "GitHub Skill request failed")
     }
 
     private fun errorResult(code: String, message: String): String =

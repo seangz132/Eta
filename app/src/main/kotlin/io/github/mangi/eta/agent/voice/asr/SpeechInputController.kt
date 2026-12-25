@@ -4,6 +4,7 @@ import android.content.Context
 import io.github.mangi.eta.R
 import io.github.mangi.eta.core.AndroidAgentLogger
 import io.github.mangi.eta.core.AppStrings
+import io.github.mangi.eta.data.model.AsrProvider
 import io.github.mangi.eta.data.model.SpeechCredentials
 import io.github.mangi.eta.data.model.SpeechSettings
 import io.github.mangi.eta.data.provider.SpeechModelCatalog
@@ -76,6 +77,7 @@ internal class SpeechInputController(
     private var finishRequested = false
     private var job: Job? = null
     private var recorder: SpeechAudioCapture? = null
+    private var nativeSession: NativeSpeechSession? = null
     private var lease: SpeechAudioLease? = null
     private var capturing = false
 
@@ -88,7 +90,7 @@ internal class SpeechInputController(
         val session = generation
         mutableState.value = SpeechInputState(
             phase = EtaSpeechPhase.STARTING,
-            progress = AppStrings.get(R.string.voice_i18n_progress_connecting, "正在连接"),
+            progress = AppStrings.get(R.string.voice_i18n_progress_connecting, "Connecting"),
             holdToTalk = holdToTalk,
         )
         job = scope.launch(Dispatchers.Main.immediate) {
@@ -100,14 +102,62 @@ internal class SpeechInputController(
                 val (config, secrets) = SpeechSettingsRepository.resolveDeepSeekFallback(rawConfig, rawSecrets)
                 validateSpeechSettings(config, secrets, synthesis = false)
                 val endpointSilenceMs = if (automaticEndpoint && !holdToTalk) config.autoSendSilenceMs else 0
-                val audio = createRecorder()
-                recorder = audio
                 fun update(transform: (SpeechInputState) -> SpeechInputState) {
                     scope.launch(Dispatchers.Main.immediate) {
                         if (generation == session) mutableState.value = transform(mutableState.value)
                     }
                 }
-                val text = coroutineScope {
+                val text = if (config.asr == AsrProvider.ANDROID_NATIVE) {
+                    val native = NativeSpeechSession()
+                    nativeSession = native
+                    beforeCapture()
+                    capturing = true
+                    try {
+                        recognizeNativeSpeech(
+                            context = context,
+                            language = config.language.ifBlank { "en-US" },
+                            holdToTalk = holdToTalk,
+                            automaticEndpoint = automaticEndpoint,
+                            endpointSilenceMs = endpointSilenceMs,
+                            session = native,
+                            onReady = {
+                                update {
+                                    it.copy(
+                                        phase = EtaSpeechPhase.LISTENING,
+                                        progress = if (it.holdToTalk) {
+                                            AppStrings.get(
+                                                R.string.voice_i18n_progress_hold_to_talk,
+                                                "Release to send, slide away to cancel",
+                                            )
+                                        } else {
+                                            AppStrings.get(
+                                                R.string.voice_i18n_progress_listening_tap_done,
+                                                "Listening, tap Done to finish",
+                                            )
+                                        },
+                                    )
+                                }
+                            },
+                            onPreview = { preview -> update { it.copy(preview = preview) } },
+                            onLevel = { level -> update { it.copy(level = level) } },
+                            onEndpoint = {
+                                update {
+                                    it.copy(
+                                        phase = EtaSpeechPhase.RECOGNIZING,
+                                        progress = AppStrings.get(R.string.voice_i18n_progress_recognizing, "Recognizing"),
+                                        level = 0f,
+                                    )
+                                }
+                            },
+                        )
+                    } finally {
+                        if (generation == session) releaseCapture()
+                        nativeSession = null
+                    }
+                } else {
+                val audio = createRecorder()
+                recorder = audio
+                coroutineScope {
                     var recording: Job? = null
                     val begin = {
                         if (recording == null) {
@@ -123,12 +173,12 @@ internal class SpeechInputController(
                                                     progress = if (it.holdToTalk) {
                                                         AppStrings.get(
                                                             R.string.voice_i18n_progress_hold_to_talk,
-                                                            "松开发送，移出取消",
+                                                            "Release to send, slide away to cancel",
                                                         )
                                                     } else {
                                                         AppStrings.get(
                                                             R.string.voice_i18n_progress_listening_tap_done,
-                                                            "正在聆听，点击完成结束",
+                                                            "Listening, tap Done to finish",
                                                         )
                                                     },
                                                 )
@@ -146,10 +196,10 @@ internal class SpeechInputController(
                                         progress = if (it.holdToTalk) {
                                             AppStrings.get(
                                                 R.string.voice_i18n_progress_recognizing_and_sending,
-                                                "正在识别并发送",
+                                                "Recognizing and sending",
                                             )
                                         } else {
-                                            AppStrings.get(R.string.voice_i18n_progress_recognizing, "正在识别")
+                                            AppStrings.get(R.string.voice_i18n_progress_recognizing, "Recognizing")
                                         },
                                     )
                                 }
@@ -183,13 +233,15 @@ internal class SpeechInputController(
                         recording?.cancel()
                     }
                 }
+                }
                 if (text.isBlank()) {
                     throw SpeechFailure(
                         SpeechErrorCode.NO_SPEECH,
-                        AppStrings.get(R.string.voice_i18n_no_speech_recognized, "没有识别到语音，请重试"),
+                        AppStrings.get(R.string.voice_i18n_no_speech_recognized, "No speech was recognized. Please try again."),
                     )
                 }
-                val final = refined(session, config.refineTranscript, text)
+                val normalized = EnglishVocabulary.normalize(text, config.customVocabulary)
+                val final = refined(session, config.refineTranscript, normalized, config.customVocabulary)
                 if (generation == session) {
                     val holdMode = mutableState.value.holdToTalk
                     cancel()
@@ -219,16 +271,21 @@ internal class SpeechInputController(
     }
 
     /** 纠错失败不影响交付；只有纠错仍属于当前会话时才展示进度。 */
-    private suspend fun refined(session: Long, refineTranscript: Boolean, text: String): String {
+    private suspend fun refined(
+        session: Long,
+        refineTranscript: Boolean,
+        text: String,
+        customVocabulary: List<String>,
+    ): String {
         if (!refineTranscript || generation != session) return text
         mutableState.value = mutableState.value.copy(
             phase = EtaSpeechPhase.RECOGNIZING,
             preview = text,
-            progress = AppStrings.get(R.string.voice_i18n_progress_refining, "正在校对"),
+            progress = AppStrings.get(R.string.voice_i18n_progress_refining, "Proofreading"),
             level = 0f,
         )
         return try {
-            refiner.refine(text)
+            EnglishVocabulary.normalize(refiner.refine(text, customVocabulary), customVocabulary)
         } catch (error: Exception) {
             if (error is CancellationException && error !is kotlinx.coroutines.TimeoutCancellationException) throw error
             val failure = error.speechFailure()
@@ -242,10 +299,11 @@ internal class SpeechInputController(
         finishRequested = true
         if (mutableState.value.phase == EtaSpeechPhase.STARTING) { cancel(); return }
         recorder?.finish()
+        nativeSession?.requestStop()
         val progressText = if (mutableState.value.holdToTalk) {
-            AppStrings.get(R.string.voice_i18n_progress_recognizing_and_sending, "正在识别并发送")
+            AppStrings.get(R.string.voice_i18n_progress_recognizing_and_sending, "Recognizing and sending")
         } else {
-            AppStrings.get(R.string.voice_i18n_progress_recognizing, "正在识别")
+            AppStrings.get(R.string.voice_i18n_progress_recognizing, "Recognizing")
         }
         mutableState.value = mutableState.value.copy(phase = EtaSpeechPhase.RECOGNIZING, progress = progressText, level = 0f)
     }
@@ -256,6 +314,7 @@ internal class SpeechInputController(
         // 先取消识别协程，避免关闭录音通道被当作正常录音完成而提交请求。
         job?.cancel(); job = null
         recorder?.cancel(); recorder = null
+        nativeSession?.release(); nativeSession = null
         releaseCapture()
         lease?.close(); lease = null
         mutableState.value = SpeechInputState()

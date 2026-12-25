@@ -44,39 +44,33 @@ internal object ModelRepository {
         val modelId = draft.modelId.trim()
         val displayName = draft.displayName.trim()
         require(modelId.isNotEmpty()) {
-            AppStrings.get(R.string.repo_err_model_id_required, "Model ID 不能为空")
+            AppStrings.get(R.string.repo_err_model_id_required, "Model ID cannot be empty")
         }
         require(displayName.isNotEmpty()) {
-            AppStrings.get(R.string.repo_err_model_display_name_required, "展示名称不能为空")
+            AppStrings.get(R.string.repo_err_model_display_name_required, "Display name cannot be empty")
         }
         require(draft.contextWindowOverride == null || draft.contextWindowOverride > 0) {
-            AppStrings.get(
-                R.string.repo_err_model_context_window_positive,
-                "上下文长度必须是正整数",
+            AppStrings.get(R.string.repo_err_model_context_window_positive, "Context length must be a positive integer",
             )
         }
         require(draft.maxOutputTokensOverride == null || draft.maxOutputTokensOverride > 0) {
-            AppStrings.get(
-                R.string.provider_i18n_max_output_tokens_invalid,
-                "最大输出长度必须是正整数",
+            AppStrings.get(R.string.provider_i18n_max_output_tokens_invalid, "Max output tokens must be a positive integer",
             )
         }
         require(
             models.none { existing ->
                 existing.id != draft.id && existing.modelId.trim().equals(modelId, ignoreCase = true)
             }
-        ) { AppStrings.get(R.string.repo_err_model_id_exists, "Model ID 已存在") }
+        ) { AppStrings.get(R.string.repo_err_model_id_exists, "Model ID already exists") }
         val rawProtocolOverride = draft.apiProtocolOverride?.trim()?.takeIf(String::isNotEmpty)
         val protocolOverride = rawProtocolOverride?.let { wire ->
             requireNotNull(ApiProtocol.normalizeOverride(wire)) {
-                AppStrings.get(R.string.repo_err_model_protocol_invalid, "不支持的模型接口协议")
+                AppStrings.get(R.string.repo_err_model_protocol_invalid, "Unsupported model API protocol")
             }.wireId
         }
         val baseUrlOverride = draft.normalizedBaseUrlOverride?.also { url ->
             require(ProviderUrls.isValidHttpBaseUrl(url)) {
-                AppStrings.get(
-                    R.string.page_base_url_must_be_a_valid_http_s_address_0e7d58,
-                    "Base URL 必须是有效的 http/https 地址",
+                AppStrings.get(R.string.page_base_url_must_be_a_valid_http_s_address_0e7d58, "Base URL must be a valid HTTP(S) address",
                 )
             }
         }
@@ -151,12 +145,10 @@ internal object ModelRepository {
     ): RemoteModelSyncResult {
         val result = ProviderRepository.mutationMutex.withLock {
             val provider = requireNotNull(ProviderRepository.providerById(providerId)) {
-                AppStrings.get(R.string.repo_err_provider_not_found, "Provider 不存在")
+                AppStrings.get(R.string.repo_err_provider_not_found, "Provider not found")
             }
             require(provider.authMode == ProviderAuthModes.API_KEY) {
-                AppStrings.get(
-                    R.string.repo_err_account_catalog_requires_session,
-                    "账号模型目录必须绑定当前登录状态，请重新拉取",
+                AppStrings.get(R.string.repo_err_account_catalog_requires_session, "Account model catalog must be bound to the current sign-in session; please fetch again",
                 )
             }
             applyRemoteModels(provider, fetched, adoptedModelIds)
@@ -171,12 +163,10 @@ internal object ModelRepository {
     ): RemoteModelSyncResult = withContext(Dispatchers.IO) {
         val result = ProviderRepository.mutationMutex.withLock {
             val provider = requireNotNull(ProviderRepository.providerById(catalog.connection.id)) {
-                AppStrings.get(R.string.repo_err_provider_not_found, "Provider 不存在")
+                AppStrings.get(R.string.repo_err_provider_not_found, "Provider not found")
             }
             require(catalog.matches(provider)) {
-                AppStrings.get(
-                    R.string.repo_err_provider_connection_changed,
-                    "服务商连接已变更，请重新拉取模型",
+                AppStrings.get(R.string.repo_err_provider_connection_changed, "Provider connection has changed; please fetch models again",
                 )
             }
             val binding = catalog.accountBinding
@@ -186,17 +176,13 @@ internal object ModelRepository {
                 ) {
                     throw ProviderAuthException(
                         "oauth_session_changed",
-                        AppStrings.get(
-                            R.string.repo_err_oauth_session_changed_refetch,
-                            "登录状态已变更，请重新拉取模型",
+                        AppStrings.get(R.string.repo_err_oauth_session_changed_refetch, "Sign-in status has changed; please fetch models again",
                         ),
                     )
                 }
             } else {
                 require(binding == null) {
-                    AppStrings.get(
-                        R.string.repo_err_apikey_catalog_no_account_binding,
-                        "API Key 模型目录不能携带账号绑定",
+                    AppStrings.get(R.string.repo_err_apikey_catalog_no_account_binding, "API Key model catalog cannot include an account binding",
                     )
                 }
             }
@@ -238,7 +224,7 @@ internal object ModelRepository {
 
     private suspend fun currentModels(providerId: String): List<Model> =
         requireNotNull(ProviderRepository.providerById(providerId)) {
-            AppStrings.get(R.string.repo_err_provider_not_found, "Provider 不存在")
+            AppStrings.get(R.string.repo_err_provider_not_found, "Provider not found")
         }
             .models
             .sortedBy { it.sortOrder }

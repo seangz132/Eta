@@ -62,7 +62,7 @@ internal object SubagentToolGuard {
         if (normalized.isEmpty()) {
             return ToolExecutionDecision.Reject(
                 code = "UNKNOWN_TOOL",
-                message = "工具名称不能为空",
+                message = "Tool name cannot be empty",
             )
         }
         if (normalized == AgentSubagentToolCatalog.TOOL_NAME ||
@@ -70,13 +70,13 @@ internal object SubagentToolGuard {
         ) {
             return ToolExecutionDecision.Reject(
                 code = "SUBAGENT_DEPTH_EXCEEDED",
-                message = "当前已处于子智能体层级（depth=1/1），禁止嵌套派发 subagent；请直接使用基础工具完成当前子任务。",
+                message = "Already at subagent depth (depth=1/1); nested subagent dispatch is not allowed. Use the base tools to complete this subtask directly.",
             )
         }
         if (normalized in ROOT_EXCLUSIVE_TOOLS) {
             return ToolExecutionDecision.Reject(
                 code = "MAIN_AGENT_ONLY",
-                message = "工具 $normalized 属于主会话全局专权能力，子智能体不可调用；如需执行请在最终汇报中交由主 Agent 处理。",
+                message = "Tool $normalized is reserved for the main session; subagents cannot call it. If it is needed, describe that in the final report and leave it to the main Agent.",
             )
         }
         if (!readonly) {
@@ -84,13 +84,13 @@ internal object SubagentToolGuard {
         }
 
         if (normalized in FILE_WRITE_TOOLS && normalized in AgentFileToolCatalog.names) {
-            return readonlyReject(normalized, "只读取证模式下禁止写入或修改文件")
+            return readonlyReject(normalized, "Read-only evidence mode cannot write or modify files")
         }
         if (normalized in AgentTerminalToolCatalog.names || normalized == "run_command") {
-            return readonlyReject(normalized, "只读取证模式下禁止执行终端命令，请改用文件检索或结构化读取工具")
+            return readonlyReject(normalized, "Read-only evidence mode cannot run terminal commands; use file search or structured read tools instead")
         }
         if (AgentToolRequirements.requiresGuiControl(normalized) || normalized in LEGACY_GUI_MUTATION_TOOLS) {
-            return readonlyReject(normalized, "只读取证模式下禁止启动应用或操作屏幕界面")
+            return readonlyReject(normalized, "Read-only evidence mode cannot launch apps or operate the screen UI")
         }
         val resolvedName = AgentConsolidatedTools.resolveName(normalized, argumentsJson)
         if (resolvedName != null && resolvedName in DEVICE_STATE_WRITE_TOOLS) {
@@ -103,10 +103,10 @@ internal object SubagentToolGuard {
             } else {
                 normalized
             }
-            return readonlyReject(targetLabel, "只读取证模式下禁止修改设备状态、日程、闹钟或便签")
+            return readonlyReject(targetLabel, "Read-only evidence mode cannot change device state, calendar events, alarms, or notes")
         }
         if (normalized == AgentConsolidatedTools.DEVICE_CONTROL.name) {
-            return readonlyReject(normalized, "只读取证模式下禁止修改设备状态、日程、闹钟或便签")
+            return readonlyReject(normalized, "Read-only evidence mode cannot change device state, calendar events, alarms, or notes")
         }
         if (normalized == "browser_use") {
             val action = runCatching { JSONObject(argumentsJson).optString("action").trim().lowercase() }
@@ -114,7 +114,7 @@ internal object SubagentToolGuard {
             if (action in setOf("type", "fill", "select_option", "set_checked", "press_key", "handle_dialog")) {
                 return readonlyReject(
                     "browser_use($action)",
-                    "只读取证模式下禁止在网页中输入或提交表单，仅允许导航、快照、提取正文、查找元素与滚动查阅",
+                    "Read-only evidence mode cannot type into or submit web forms; only navigation, snapshots, text extraction, element lookup, and scrolling are allowed",
                 )
             }
         }
@@ -125,12 +125,12 @@ internal object SubagentToolGuard {
             if (action != "list") {
                 return readonlyReject(
                     if (action.isEmpty()) normalized else "$normalized($action)",
-                    "只读取证模式下仅允许通过 app_functions(action=list) 发现 AppFunctions，禁止执行外部应用操作",
+                    "Read-only evidence mode may only discover AppFunctions via app_functions(action=list); external app actions are not allowed",
                 )
             }
         }
         if (normalized.startsWith("mcp_")) {
-            return readonlyReject(normalized, "只读取证模式下禁止调用可能产生外部副作用的 MCP 工具")
+            return readonlyReject(normalized, "Read-only evidence mode cannot call MCP tools that may have external side effects")
         }
         return ToolExecutionDecision.Allow
     }
@@ -138,6 +138,6 @@ internal object SubagentToolGuard {
     private fun readonlyReject(target: String, detail: String): ToolExecutionDecision.Reject =
         ToolExecutionDecision.Reject(
             code = "SUBAGENT_READONLY_LOCKED",
-            message = "$detail（被拦截调用：$target）；如需执行修改操作请在最终回复中说明并交由主 Agent 处理。",
+            message = "$detail (blocked call: $target). If a write is needed, explain it in the final reply and leave it to the main Agent.",
         )
 }

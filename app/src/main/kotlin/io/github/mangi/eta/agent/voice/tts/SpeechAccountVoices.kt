@@ -29,7 +29,7 @@ internal suspend fun fetchAccountVoices(
         TtsProvider.GEMINI -> fetchGeminiAccountVoices(settings.geminiTts, credentials.geminiTts)
         else -> throw SpeechFailure(
             SpeechErrorCode.CONFIGURATION,
-            AppStrings.get(R.string.voice_i18n_account_voices_unsupported, "当前语音服务不支持在线拉取账号音色"),
+            AppStrings.get(R.string.voice_i18n_account_voices_unsupported, "The selected speech service does not support fetching account voices"),
         )
     }
 }
@@ -41,10 +41,8 @@ private suspend fun fetchMiniMaxAccountVoices(
     if (key.isBlank()) {
         throw SpeechFailure(
             SpeechErrorCode.CONFIGURATION,
-            AppStrings.get(
-                R.string.voice_i18n_config_required_field,
-                "请先配置%1\$s",
-                AppStrings.get(R.string.voice_i18n_field_minimax_tts_api_key, "MiniMax 播报 API Key"),
+            AppStrings.get(R.string.voice_i18n_config_required_field, "Please configure %1\$s first",
+                AppStrings.get(R.string.voice_i18n_field_minimax_tts_api_key, "MiniMax TTS API Key"),
             ),
         )
     }
@@ -98,10 +96,8 @@ private suspend fun fetchGeminiAccountVoices(
     if (key.isBlank()) {
         throw SpeechFailure(
             SpeechErrorCode.CONFIGURATION,
-            AppStrings.get(
-                R.string.voice_i18n_config_required_field,
-                "请先配置%1\$s",
-                AppStrings.get(R.string.voice_i18n_field_gemini_tts_api_key, "Gemini 播报 API Key"),
+            AppStrings.get(R.string.voice_i18n_config_required_field, "Please configure %1\$s first",
+                AppStrings.get(R.string.voice_i18n_field_gemini_tts_api_key, "Gemini TTS API Key"),
             ),
         )
     }

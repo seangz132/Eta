@@ -796,7 +796,7 @@ class AgentContextCompactionTest {
 
         assertEquals(2, attempts)
         assertEquals("fold-1", outcome.archiveId)
-        assertTrue(isolatedPromptText.contains("已省略"))
+        assertTrue(isolatedPromptText.contains("omitted"))
         assertTrue(isolatedPromptText.length < giantToolOutput.length)
     }
 

@@ -283,8 +283,8 @@ class AgentModelPickerProjectorTest {
         assertEquals(200L, stats.reasoningTokens)
         assertEquals(3_600L, stats.totalTokens)
         assertEquals("80", formatCacheHitPercent(stats.cachedTokens, stats.promptTokens))
-        assertEquals("2.4秒", formatStatDuration(2_400L))
-        assertEquals("1分5秒", formatStatDuration(65_000L))
+        assertEquals("2.4s", formatStatDuration(2_400L))
+        assertEquals("1m 5s", formatStatDuration(65_000L))
         assertEquals("200", formatTokensPerSecond(200.4))
         assertEquals("6.8", formatTokensPerSecond(6.81))
     }

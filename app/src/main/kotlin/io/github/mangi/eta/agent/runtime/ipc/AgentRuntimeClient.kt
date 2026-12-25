@@ -86,7 +86,7 @@ internal class AgentRuntimeClient(
                     "",
                     false,
                     "",
-                    AppStrings.get(R.string.runtime_err_bind_failed, "Agent Runtime 服务绑定失败"),
+                    AppStrings.get(R.string.runtime_err_bind_failed, "Failed to bind to Agent Runtime service"),
                 ),
             )
         val serviceMessenger = lease.messenger
@@ -98,7 +98,7 @@ internal class AgentRuntimeClient(
                             request.runId,
                             false,
                             "",
-                            AppStrings.get(R.string.runtime_err_disconnected, "Agent Runtime 服务连接已断开"),
+                            AppStrings.get(R.string.runtime_err_disconnected, "Connection to Agent Runtime service was lost"),
                             contextSnapshotRef = request.runId,
                         )
                     )
@@ -123,7 +123,7 @@ internal class AgentRuntimeClient(
                         "",
                         false,
                         "",
-                        AppStrings.get(R.string.runtime_err_no_result, "Agent Runtime 未返回结果"),
+                        AppStrings.get(R.string.runtime_err_no_result, "Agent Runtime did not return a result"),
                     ),
             )
         } catch (interrupted: InterruptedException) {
@@ -142,9 +142,7 @@ internal class AgentRuntimeClient(
                     error = when (throwable) {
                         is AgentRuntimeWire.PayloadTooLargeException -> throwable.message
                         is AgentRuntimeImageTransfer.ImageTransferException -> throwable.message
-                        else -> AppStrings.get(
-                            R.string.runtime_err_send_failed,
-                            "Agent Runtime 请求发送失败（%1\$s）",
+                        else -> AppStrings.get(R.string.runtime_err_send_failed, "Failed to send request to Agent Runtime (%1\$s)",
                             throwable.safeLogType(),
                         )
                     },

@@ -25,9 +25,7 @@ internal object GrokModelCatalog {
         var visible = 0
         val models = entries.mapIndexedNotNull { index, element ->
             val item = element.jsonObjectOrNull() ?: error(
-                AppStrings.get(
-                    R.string.repo_err_grok_catalog_invalid_entry,
-                    "Grok 模型目录包含无效模型项",
+                AppStrings.get(R.string.repo_err_grok_catalog_invalid_entry, "Grok model catalog contains an invalid model entry",
                 ),
             )
             val meta = item["_meta"]?.jsonObjectOrNull()
@@ -43,9 +41,7 @@ internal object GrokModelCatalog {
             val id = item.nonBlankString("model", "modelId", "id")
                 ?: meta?.nonBlankString("model", "modelId")
                 ?: error(
-                    AppStrings.get(
-                        R.string.repo_err_grok_catalog_missing_model_id,
-                        "Grok 模型目录缺少模型标识",
+                    AppStrings.get(R.string.repo_err_grok_catalog_missing_model_id, "Grok model catalog entry is missing a model identifier",
                     ),
                 )
             val normalized = JsonObject(item + ("id" to JsonPrimitive(id)))
@@ -62,9 +58,7 @@ internal object GrokModelCatalog {
         }
         if (unsupported > 0) onUnsupportedProtocols(unsupported)
         require(visible == 0 || unsupported != visible) {
-            AppStrings.get(
-                R.string.repo_err_grok_catalog_unsupported_protocol,
-                "当前订阅连接不使用目录指定的模型协议，无法导入这些模型",
+            AppStrings.get(R.string.repo_err_grok_catalog_unsupported_protocol, "The current subscription connection does not use the model protocol specified by the catalog, so these models cannot be imported",
             )
         }
         return models

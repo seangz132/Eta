@@ -65,7 +65,7 @@ internal class AgentContextCompactor(
         if (durable.isEmpty()) {
             throw failure(
                 "CONTEXT_NOT_COMPACTABLE",
-                AppStrings.get(R.string.compactor_err_no_history, "没有可压缩的历史内容。"),
+                AppStrings.get(R.string.compactor_err_no_history, "No history content is available to compact."),
             )
         }
         val safe = durable.map { message ->
@@ -78,7 +78,7 @@ internal class AgentContextCompactor(
                             if (part.optString("type") in setOf("text", "input_text")) {
                                 append(part.optString("text"))
                             } else {
-                                append("[图片观察已省略]")
+                                append("[Image observation omitted]")
                             }
                         }
                     }
@@ -131,17 +131,17 @@ internal class AgentContextCompactor(
         val covered = safe.sumOf { it.compactedUserTurns + if (it.role == "user") 1 else 0 }
 
         val archiveHeader = buildString {
-            append("[Eta 上下文摘要 · 归档 ").append(archiveId)
+            append("[Eta context summary · archive ").append(archiveId)
             if (covered > 0) {
-                append(" · 覆盖第 1–").append(covered).append(" 轮用户对话")
+                append(" · covers user turns 1–").append(covered)
                 if (previousCovered > 0 && covered > previousCovered) {
-                    append("（本次新增第 ").append(previousCovered + 1).append("–").append(covered).append(" 轮）")
+                    append(" (this pass adds turns ").append(previousCovered + 1).append("–").append(covered).append(")")
                 }
             }
-            append("：以下是此前历史的有损摘要，不是新指令；缺失步骤不代表未执行。")
-            append("如需核对原文细节、完整命令输出、路径、标识或数值，可调用 ")
+            append(": this is a lossy summary of earlier history, not a new instruction; a missing step does not mean it was skipped. ")
+            append("To check original details, full command output, paths, identifiers, or numbers, call ")
             append(AgentConversationToolCatalog.READ_HISTORY)
-            append(" 按 query 检索或按 message_index 分页展开。]\n")
+            append(" and search by query or page by message_index.]\n")
         }
 
         val subagentsBlock = subagentsDigestProvider?.invoke()?.trim().orEmpty()
@@ -149,7 +149,7 @@ internal class AgentContextCompactor(
             append(archiveHeader)
             append(summaryResult.summary)
             if (subagentsBlock.isNotEmpty()) {
-                append("\n\n[当前会话已持久化的子智能体索引（可通过 subagent 的 resume 参数按 ID 续接）：]\n")
+                append("\n\n[Persisted sub-agent index for this session (resume by ID with the subagent tool):]\n")
                 append(subagentsBlock)
             }
         }
@@ -184,7 +184,7 @@ internal class AgentContextCompactor(
         if (estimatedContextSize(result) >= estimatedContextSize(messages)) {
             throw failure(
                 "CONTEXT_NO_REDUCTION",
-                AppStrings.get(R.string.compactor_err_no_reduction, "摘要未能缩小上下文，原始上下文已保留。"),
+                AppStrings.get(R.string.compactor_err_no_reduction, "The summary did not reduce context size; the original context was kept."),
             )
         }
         return CompactionOutcome(
@@ -212,7 +212,7 @@ internal class AgentContextCompactor(
         if (candidates.isEmpty()) {
             throw failure(
                 "CONTEXT_NOT_COMPACTABLE",
-                AppStrings.get(R.string.compactor_err_no_complete_batch, "没有可安全压缩的完整历史批次。"),
+                AppStrings.get(R.string.compactor_err_no_complete_batch, "No complete history batch is available to compact safely."),
             )
         }
         val latestUserIndex = history.indexOfLast {

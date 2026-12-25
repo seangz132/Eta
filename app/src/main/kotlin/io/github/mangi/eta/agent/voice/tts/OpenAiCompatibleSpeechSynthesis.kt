@@ -43,7 +43,7 @@ internal fun validateOpenAiAudioContentType(contentType: String?) {
     ) {
         throw SpeechFailure(
             SpeechErrorCode.SERVER,
-            AppStrings.get(R.string.voice_i18n_openai_tts_failed, "语音合成服务返回了错误响应，请检查模型和音色配置"),
+            AppStrings.get(R.string.voice_i18n_openai_tts_failed, "Speech synthesis returned an error response. Check model and voice configuration."),
         )
     }
 }

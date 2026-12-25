@@ -31,9 +31,7 @@ internal object SpeechText {
                     for ((index, item) in items.withIndex()) {
                         append('\n')
                         append(
-                            AppStrings.get(
-                                R.string.voice_i18n_speech_text_ordered_item,
-                                "第 %1\$d 项：",
+                            AppStrings.get(R.string.voice_i18n_speech_text_ordered_item, "\"Item %1\$d: \"",
                                 start + index,
                             ),
                         )
@@ -45,9 +43,9 @@ internal object SpeechText {
                     val marker = markdown.substring(node.startOffset, node.endOffset)
                     append(
                         if ('x' in marker || 'X' in marker) {
-                            AppStrings.get(R.string.voice_i18n_speech_text_task_done, "已完成：")
+                            AppStrings.get(R.string.voice_i18n_speech_text_task_done, "\"Completed: \"")
                         } else {
-                            AppStrings.get(R.string.voice_i18n_speech_text_task_todo, "未完成：")
+                            AppStrings.get(R.string.voice_i18n_speech_text_task_todo, "\"Incomplete: \"")
                         },
                     )
                 }

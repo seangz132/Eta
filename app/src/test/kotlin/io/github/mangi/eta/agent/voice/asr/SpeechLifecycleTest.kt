@@ -67,7 +67,7 @@ class SpeechLifecycleTest {
 
     private fun start(
         target: SpeechInputController = controller,
-        settings: SpeechSettings = SpeechSettings(),
+        settings: SpeechSettings = SpeechSettings(asr = AsrProvider.QWEN_REALTIME),
         holdToTalk: Boolean = false,
     ): FakeStreamSession {
         target.start(
@@ -169,7 +169,7 @@ class SpeechLifecycleTest {
     @Test fun overlaySubmitsAfterPauseByDefault() {
         val overlay = createController(automaticEndpoint = true)
         try {
-            val session = start(overlay, SpeechSettings())
+            val session = start(overlay, SpeechSettings(asr = AsrProvider.QWEN_REALTIME))
             assertEquals(SpeechSettings.DEFAULT_AUTO_SEND_SILENCE_MS, session.endpointSilenceMs)
             session.serverEndpoint("打开设置")
             shadowOf(Looper.getMainLooper()).idle()
@@ -182,8 +182,8 @@ class SpeechLifecycleTest {
 
     @Test fun overlayWaitsWhenAutoSendIsOffOrHoldingToTalk() {
         listOf(
-            SpeechSettings(autoSendSilenceMs = 0) to false,
-            SpeechSettings() to true,
+            SpeechSettings(asr = AsrProvider.QWEN_REALTIME, autoSendSilenceMs = 0) to false,
+            SpeechSettings(asr = AsrProvider.QWEN_REALTIME) to true,
         ).forEach { (settings, hold) ->
             val overlay = createController(automaticEndpoint = true)
             try {
@@ -232,7 +232,7 @@ class SpeechLifecycleTest {
         ).forEach { (refiner, expected) ->
             val overlay = createController(automaticEndpoint = true, refiner = refiner)
             try {
-                val session = start(overlay, SpeechSettings(refineTranscript = true))
+                val session = start(overlay, SpeechSettings(asr = AsrProvider.QWEN_REALTIME, refineTranscript = true))
                 session.serverEndpoint("用配森写脚本")
                 val deadline = System.nanoTime() + 3_000_000_000
                 while (results.isEmpty() && System.nanoTime() < deadline) {

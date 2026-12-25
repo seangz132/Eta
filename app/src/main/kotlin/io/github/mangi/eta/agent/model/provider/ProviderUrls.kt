@@ -119,36 +119,34 @@ internal object ProviderUrls {
 
     fun validateVertexChatEndpoint(baseUrl: String, project: String, location: String) {
         val url = requireNotNull(normalizeBaseUrl(baseUrl).toHttpUrlOrNull()) {
-            AppStrings.get(R.string.provider_url_vertex_invalid, "Vertex AI 接口地址无效。")
+            AppStrings.get(R.string.provider_url_vertex_invalid, "Invalid Vertex AI endpoint URL.")
         }
         require(url.isHttps || url.host in setOf("localhost", "127.0.0.1", "::1")) {
-            AppStrings.get(R.string.provider_url_vertex_https, "Vertex AI 接口必须使用 HTTPS，本机调试地址除外。")
+            AppStrings.get(R.string.provider_url_vertex_https, "Vertex AI endpoint must use HTTPS, except for local debug addresses.")
         }
         require(url.query == null && url.fragment == null && url.username.isEmpty() && url.password.isEmpty()) {
-            AppStrings.get(R.string.provider_url_vertex_clean, "Vertex AI 接口地址不能包含查询参数、片段或凭据。")
+            AppStrings.get(R.string.provider_url_vertex_clean, "Vertex AI endpoint URL cannot contain query parameters, fragments, or credentials.")
         }
         val projectId = project.trim()
         require(projectId.isEmpty() || vertexResourceId.matches(projectId)) {
-            AppStrings.get(R.string.provider_url_vertex_project_invalid, "Vertex AI Project ID 或项目编号无效。")
+            AppStrings.get(R.string.provider_url_vertex_project_invalid, "Invalid Vertex AI Project ID or project number.")
         }
         val region = location.trim().lowercase().ifEmpty { "global" }
         require(vertexLocationId.matches(region)) {
-            AppStrings.get(R.string.provider_url_vertex_location_invalid, "Vertex AI Location 无效。")
+            AppStrings.get(R.string.provider_url_vertex_location_invalid, "Invalid Vertex AI Location.")
         }
         if (isOfficialVertexHost(url.host)) {
             val scoped = vertexProjectPath.matchEntire(url.encodedPath)
             require(scoped != null || url.encodedPath in setOf("/", "/v1", "/v1beta1")) {
-                AppStrings.get(R.string.provider_url_vertex_official_path, "Vertex AI 官方地址应填写 API 根地址或项目与地域路径。")
+                AppStrings.get(R.string.provider_url_vertex_official_path, "Official Vertex AI endpoint must be the API root URL or a project and location path.")
             }
             require(projectId.isNotEmpty() || scoped != null) {
-                AppStrings.get(
-                    R.string.provider_url_vertex_project_required,
-                    "Vertex AI 官方地址需要标准项目，请填写 Project ID 或项目编号。",
+                AppStrings.get(R.string.provider_url_vertex_project_required, "Official Vertex AI endpoint requires a standard project. Enter a Project ID or project number.",
                 )
             }
             require(scoped == null || projectId.isEmpty() ||
                 (projectId == scoped.groupValues[1] && region == scoped.groupValues[2])) {
-                AppStrings.get(R.string.provider_url_vertex_mismatch, "Vertex AI 接口地址中的项目和地域必须与配置一致。")
+                AppStrings.get(R.string.provider_url_vertex_mismatch, "Project and location in the Vertex AI endpoint URL must match the configuration.")
             }
         }
     }
@@ -165,9 +163,7 @@ internal object ProviderUrls {
     private fun vertexChatModelBaseUrl(baseUrl: String, model: String, project: String, location: String): String {
         validateVertexChatEndpoint(baseUrl, project, location)
         require(GeminiModelCapabilities.isValidModelId(model)) {
-            AppStrings.get(
-                R.string.provider_url_vertex_model_invalid,
-                "Vertex AI 模型 ID 无效，仅允许字母、数字、点、下划线和连字符。",
+            AppStrings.get(R.string.provider_url_vertex_model_invalid, "Invalid Vertex AI model ID. Only letters, numbers, dots, underscores, and hyphens are allowed.",
             )
         }
         val apiBase = if (isOfficialVertexBaseUrl(baseUrl) &&

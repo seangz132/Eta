@@ -10,9 +10,9 @@ internal object AgentToolSchema {
             .put("enum", JSONArray().put("normalized").put("screen").put("screenshot"))
             .put(
                 "description",
-                "必填。normalized（推荐）：x、y 取 0–999，相对整块屏幕的比例，看截图时用它，不受图片缩放影响；" +
-                    "screen：真实屏幕像素，ui_nodes 的 center/bounds 就是这个坐标；" +
-                    "screenshot：最近一次附图的原始像素，仅当你确定看到的是未缩放原图时使用。",
+                "Required. normalized (recommended): x and y are 0–999, as a fraction of the full screen; use this when looking at a screenshot, independent of image scaling. " +
+                    "screen: real screen pixels; ui_nodes center/bounds use this coordinate space. " +
+                    "screenshot: raw pixels of the most recent attached image; use only when you are sure you are looking at the unscaled original.",
             )
 
     fun function(

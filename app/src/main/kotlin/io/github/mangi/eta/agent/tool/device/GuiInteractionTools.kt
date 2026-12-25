@@ -24,7 +24,7 @@ import org.json.JSONObject
 internal class InvalidToolArgumentException(message: String) : IllegalArgumentException(message)
 
 internal class ActiveDisplayUnavailableException : IllegalStateException(
-    "当前虚拟屏已关闭，旧观察已失效；请重新启动目标应用后再观察和操作",
+    "The current virtual display is closed and the previous observation is invalid; relaunch the target app, then observe and operate",
 )
 
 /**
@@ -115,7 +115,7 @@ internal class GuiInteractionTools(
                     .put("ok", false)
                     .put("ui_tree_status", "query_failed")
                     .put("code", if (throwable is ActiveDisplayUnavailableException) "DISPLAY_UNAVAILABLE" else "OBSERVATION_FAILED")
-                    .put("ui_tree_note", "动作已执行，但后续观察失败；旧节点与坐标已失效，请先重新观察，不要重复动作")
+                    .put("ui_tree_note", "The action ran, but the follow-up observation failed; old nodes and coordinates are invalid. Observe again first and do not repeat the action")
                     .toString(),
                 image = null,
                 coordinateSpace = null,
@@ -175,7 +175,7 @@ internal class GuiInteractionTools(
         val index = args.optInt("index", -1)
         val observation = requireElementObservation(args) ?: return observationError(args)
         val node = observation.nodes.firstOrNull { it.index == index }
-            ?: return errorResult("INVALID_NODE_INDEX", "观察快照中不存在节点 index=$index")
+            ?: return errorResult("INVALID_NODE_INDEX", "Node index=$index does not exist in the observation snapshot")
         return clearOverlay(displayId, ScreenPoint(node.centerX, node.centerY)) {
             deviceController.tapElement(
                 observation = observation,
@@ -197,7 +197,7 @@ internal class GuiInteractionTools(
         val node = observation.nodes.firstOrNull { it.index == index }
         val durationMs = args.optInt("duration_ms", 800)
         if (node == null) {
-            return errorResult("INVALID_NODE_INDEX", "观察快照中不存在节点 index=$index")
+            return errorResult("INVALID_NODE_INDEX", "Node index=$index does not exist in the observation snapshot")
         }
         return clearOverlay(displayId, ScreenPoint(node.centerX, node.centerY)) {
             deviceController.longPressElement(
@@ -342,14 +342,14 @@ internal class GuiInteractionTools(
         val written = when (mode) {
             "replace" -> replaceText(args)
             "append" -> {
-                if (text.isEmpty()) return errorResult("INVALID_ARGUMENT", "append 模式的 text 不能为空")
+                if (text.isEmpty()) return errorResult("INVALID_ARGUMENT", "text cannot be empty in append mode")
                 if (args.optNullableInt("index") != null) {
-                    return errorResult("INVALID_ARGUMENT", "append 只作用于当前输入焦点；要写入指定输入框请用 mode=replace")
+                    return errorResult("INVALID_ARGUMENT", "append only applies to the current input focus; use mode=replace to write a specific field")
                 }
                 // 长文本走选区插入加粘贴回退，比逐字键入更稳定。
                 if (text.length > TYPE_TEXT_INCREMENTAL_CHARS) pasteText(args) else deviceController.inputText(text, displayId)
             }
-            else -> return errorResult("INVALID_ARGUMENT", "mode 只能是 replace 或 append")
+            else -> return errorResult("INVALID_ARGUMENT", "mode must be replace or append")
         }
         val json = runCatching { JSONObject(written) }.getOrNull() ?: return written
         json.put("tool", "type_text").put("mode", mode)
@@ -366,7 +366,7 @@ internal class GuiInteractionTools(
     fun inputText(args: JSONObject): String {
         val text = args.requiredText("text")
         if (text.length > 1_000) {
-            return errorResult("TEXT_TOO_LONG", "input_text 最多支持 1000 个字符")
+            return errorResult("TEXT_TOO_LONG", "input_text supports at most 1000 characters")
         }
         return when (args.optString("mode", "append").lowercase(Locale.ROOT)) {
             "replace" -> replaceText(args)
@@ -472,12 +472,12 @@ internal class GuiInteractionTools(
         val requestedSpace = coordinateSpace.trim().lowercase(Locale.ROOT)
         if (requestedSpace.isBlank()) {
             throw InvalidToolArgumentException(
-                "缺少 coordinate_space：看截图定位用 normalized（0–999），坐标来自 ui_nodes 用 screen",
+                "Missing coordinate_space: use normalized (0–999) when locating from a screenshot, or screen when coordinates come from ui_nodes",
             )
         }
         if (requestedSpace == "normalized") {
             if (x !in 0..NORMALIZED_MAX || y !in 0..NORMALIZED_MAX) {
-                throw InvalidToolArgumentException("normalized 坐标必须在 0–$NORMALIZED_MAX 之间：($x,$y)")
+                throw InvalidToolArgumentException("normalized coordinates must be between 0 and $NORMALIZED_MAX: ($x,$y)")
             }
             val (width, height) = space?.let { it.screenWidth to it.screenHeight }
                 ?: deviceController.screenDimensions(displayId)
@@ -491,23 +491,23 @@ internal class GuiInteractionTools(
                 ?: deviceController.screenDimensions(displayId)
             if (x !in 0 until width || y !in 0 until height) {
                 throw InvalidToolArgumentException(
-                    "屏幕坐标超出范围：($x,$y) not in ${width}x$height",
+                    "Screen coordinates out of range: ($x,$y) not in ${width}x$height",
                 )
             }
             return ScreenPoint(x, y)
         }
         if (requestedSpace != "screenshot") {
-            throw InvalidToolArgumentException("coordinate_space 只能是 normalized、screen 或 screenshot")
+            throw InvalidToolArgumentException("coordinate_space must be normalized, screen, or screenshot")
         }
         if (space == null) {
             throw InvalidToolArgumentException(
-                "最近一次观察没有附图，没有 screenshot 坐标系；看截图定位请用 normalized，或先带截图重新观察",
+                "The latest observation has no screenshot, so the screenshot coordinate space is unavailable; use normalized to locate from a screenshot, or observe again with a screenshot",
             )
         }
         val point = runCatching { space.fromScreenshot(x, y) }
             .getOrElse { throwable ->
                 throw InvalidToolArgumentException(
-                    throwable.message ?: "截图坐标超出范围",
+                    throwable.message ?: "Screenshot coordinates out of range",
                 )
             }
         return ScreenPoint(point.x, point.y)
@@ -529,18 +529,18 @@ internal class GuiInteractionTools(
         val requestedId = args.optString("observation_id").trim()
         return when (ObservationReferencePolicy.validate(current?.id, requestedId)) {
             ObservationReferencePolicy.Status.NO_OBSERVATION ->
-                errorResult("NO_OBSERVATION", "请先调用 observe_screen 获取 UI 节点")
+                errorResult("NO_OBSERVATION", "Call observe_screen first to get UI nodes")
             ObservationReferencePolicy.Status.ID_REQUIRED -> errorResult(
                 "OBSERVATION_ID_REQUIRED",
-                "节点动作必须携带同一次 observe_screen 返回的 observation_id",
+                "Node actions must include the observation_id returned by the same observe_screen call",
             )
             ObservationReferencePolicy.Status.STALE -> errorResult(
                 "STALE_OBSERVATION",
-                "observation_id=$requestedId 已过期；当前为 ${current?.id}，请重新观察屏幕",
+                "observation_id=$requestedId is stale; current is ${current?.id}. Observe the screen again",
             )
             ObservationReferencePolicy.Status.MATCH -> errorResult(
                 "OBSERVATION_ERROR",
-                "观察快照状态异常，请重新观察屏幕",
+                "Observation snapshot state is invalid; observe the screen again",
             )
         }
     }

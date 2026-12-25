@@ -32,9 +32,7 @@ internal object AppUpdateChecker {
         client.newCall(request).execute().use { response ->
             if (!response.isSuccessful) {
                 throw IOException(
-                    AppStrings.get(
-                        R.string.update_err_github_release_http,
-                        "GitHub Release 请求失败（HTTP %1\$d）",
+                    AppStrings.get(R.string.update_err_github_release_http, "GitHub Release request failed (HTTP %1\$d)",
                         response.code,
                     ),
                 )
@@ -42,9 +40,7 @@ internal object AppUpdateChecker {
             val json = runCatching { JSONObject(response.body.string()) }
                 .getOrElse {
                     throw IOException(
-                        AppStrings.get(
-                            R.string.update_err_github_release_invalid_json,
-                            "GitHub Release 响应不是有效 JSON",
+                        AppStrings.get(R.string.update_err_github_release_invalid_json, "GitHub Release response is not valid JSON",
                         ),
                         it,
                     )
@@ -53,9 +49,7 @@ internal object AppUpdateChecker {
             val url = json.optString("html_url").trim()
             if (tag.isEmpty() || url.isEmpty()) {
                 throw IOException(
-                    AppStrings.get(
-                        R.string.update_err_github_release_missing_fields,
-                        "GitHub Release 响应缺少 tag_name/html_url",
+                    AppStrings.get(R.string.update_err_github_release_missing_fields, "GitHub Release response is missing tag_name/html_url",
                     ),
                 )
             }

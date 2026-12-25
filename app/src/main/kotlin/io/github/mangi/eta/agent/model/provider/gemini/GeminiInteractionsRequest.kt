@@ -101,15 +101,11 @@ internal object GeminiInteractionsRequest {
         val effort = config.effectiveReasoningEffort
         if (effort != ReasoningEffort.DEFAULT) {
             require(effort != ReasoningEffort.OFF) {
-                AppStrings.get(
-                    R.string.provider_err_gemini_thinking_off_unsupported,
-                    "当前 Gemini 模型不支持关闭思考，请选择 Default 或支持的思考档位。",
+                AppStrings.get(R.string.provider_err_gemini_thinking_off_unsupported, "The current Gemini model does not support disabling reasoning. Choose Default or a supported effort.",
                 )
             }
             require(effort.wireValue in setOf("minimal", "low", "medium", "high", "xhigh")) {
-                AppStrings.get(
-                    R.string.provider_err_gemini_interactions_effort_unsupported,
-                    "Gemini Interactions 协议不支持所选思考档位。",
+                AppStrings.get(R.string.provider_err_gemini_interactions_effort_unsupported, "Gemini Interactions protocol does not support the selected reasoning effort.",
                 )
             }
             generation.put("thinking_level", effort.wireValue)
@@ -216,13 +212,13 @@ internal object GeminiInteractionHistory {
                     val image = JSONObject().put("type", "image")
                     if (url.startsWith("data:image/", ignoreCase = true)) {
                         val parsed = requireNotNull(DataUrlImage.parseBase64(url, requireImageMediaType = true)) {
-                            AppStrings.get(R.string.provider_err_gemini_image_http_source, "Gemini 图片输入必须为 Base64 图片或 HTTP 地址。")
+                            AppStrings.get(R.string.provider_err_gemini_image_http_source, "Gemini image input must be a Base64 image or an HTTP URL.")
                         }
                         image.put("mime_type", parsed.mimeType)
                             .put("data", parsed.base64Data)
                     } else {
                         require(url.startsWith("https://") || url.startsWith("http://")) {
-                            AppStrings.get(R.string.provider_err_gemini_image_url_invalid, "Gemini 图片输入地址无效。")
+                            AppStrings.get(R.string.provider_err_gemini_image_url_invalid, "Invalid Gemini image input URL.")
                         }
                         image.put("uri", url)
                     }

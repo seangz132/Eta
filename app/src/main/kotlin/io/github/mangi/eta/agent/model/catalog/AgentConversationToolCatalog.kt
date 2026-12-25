@@ -8,10 +8,10 @@ internal object AgentConversationToolCatalog {
 
     fun schema(): JSONObject = AgentToolSchema.function(
         name = READ_HISTORY,
-        description = "检索或展开当前会话的完整持久历史（包含已被上下文压缩归档折叠的早期消息）。" +
-            "传 query 时按关键词检索并返回命中片段与 message_index、offset、total_chars；" +
-            "省略 query 时按 message_index 和 offset 按需展开指定消息原文或顺序分页读取。沿 next_message_index 和 next_offset 继续，" +
-            "续读固定同一份历史，从零开始可刷新；不要把分页片段误认为完整历史。瞬时图片与思考签名不在持久历史中。",
+        description = "Search or expand the full persistent history of the current conversation, including earlier messages folded away by context compaction. " +
+            "When query is provided, search by keyword and return matching snippets with message_index, offset, and total_chars. " +
+            "When query is omitted, expand a specified message by message_index and offset, or page through messages in order. Continue with next_message_index and next_offset. " +
+            "A continued read stays on the same history snapshot; starting from zero refreshes it. Do not treat a paged snippet as the complete history. Transient images and thinking signatures are not stored in persistent history.",
         parameters = JSONObject().put("type", "object").put("properties", JSONObject()
             .put("query", JSONObject().put("type", "string").put("maxLength", 500))
             .put("message_index", JSONObject().put("type", "integer").put("minimum", 0))

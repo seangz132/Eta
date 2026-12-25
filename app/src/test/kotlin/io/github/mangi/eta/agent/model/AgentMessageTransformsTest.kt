@@ -93,9 +93,9 @@ class AgentMessageTransformsTest {
         val tool = downgraded[1] as AgentMessage.ToolResult
         assertTrue(user.parts.none { it is AgentUserContentPart.Image })
         assertEquals(2, user.parts.size)
-        assertTrue(user.plainText("\n").contains("图片已省略"))
+        assertTrue(user.plainText("\n").contains("image was omitted"))
         assertTrue(tool.images.isEmpty())
-        assertTrue(tool.content.contains("工具图片已省略"))
+        assertTrue(tool.content.contains("tool image was omitted"))
         assertFalse(downgraded.toString().contains("base64"))
     }
 

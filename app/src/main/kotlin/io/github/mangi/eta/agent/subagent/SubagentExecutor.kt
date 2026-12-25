@@ -70,17 +70,17 @@ internal class SubagentExecutor(
     ): AgentModelClient.ToolResult {
         parentController.throwIfCancelled()
         val args = runCatching { JSONObject(toolCall.argumentsJson) }.getOrNull()
-            ?: return errorResult("INVALID_ARGUMENTS", "subagent 参数必须是合法的 JSON 对象")
+            ?: return errorResult("INVALID_ARGUMENTS", "subagent arguments must be a valid JSON object")
 
         val rawPrompt = args.optString("prompt").trim()
         val description = args.optString("description").trim()
             .replace(Regex("\\s+"), " ")
             .takeUtf16Safe(120)
         if (rawPrompt.isEmpty()) {
-            return errorResult("INVALID_ARGUMENTS", "prompt 不能为空")
+            return errorResult("INVALID_ARGUMENTS", "prompt cannot be empty")
         }
         if (description.isEmpty()) {
-            return errorResult("INVALID_ARGUMENTS", "description 不能为空")
+            return errorResult("INVALID_ARGUMENTS", "description cannot be empty")
         }
 
         val resumeId = args.optString("resume").trim()
@@ -92,13 +92,13 @@ internal class SubagentExecutor(
         if (isResume && requestedFork) {
             return errorResult(
                 "RESUME_WITH_FORK_UNAVAILABLE",
-                "resume 续接已有子智能体时不得同时设置 fork=true；该子智能体已保留自身历史。",
+                "When resuming an existing subagent, fork=true cannot also be set; that subagent already keeps its own history.",
             )
         }
         if (isResume && requestedName.isNotEmpty() && requestedName != resumeId) {
             return errorResult(
                 "RESUME_WITH_RENAME_UNAVAILABLE",
-                "resume 续接已有子智能体（$resumeId）时不可更改其名称（收到 name=\"$requestedName\"）；请省略 name 或保持一致。",
+                "When resuming an existing subagent ($resumeId), its name cannot be changed (received name=\"$requestedName\"); omit name or keep it the same.",
             )
         }
 
@@ -127,14 +127,14 @@ internal class SubagentExecutor(
                         controllerBinding.close()
                         return errorResult(
                             "SUBAGENT_ALREADY_RUNNING",
-                            "子智能体 $resumeId 当前正在运行中，无法并发重入续接",
+                            "Subagent $resumeId is currently running and cannot be resumed concurrently",
                         )
                     }
                     SubagentSessionStore.AcquireResumeOutcome.NotFound -> {
                         controllerBinding.close()
                         return errorResult(
                             "SUBAGENT_NOT_FOUND",
-                            "未找到可续接的子智能体：$resumeId（不存在或不属于当前会话）",
+                            "No resumable subagent found: $resumeId (missing or not part of the current session)",
                         )
                     }
                 }
@@ -164,15 +164,15 @@ internal class SubagentExecutor(
                         controllerBinding.close()
                         return errorResult(
                             "INVALID_SUBAGENT_NAME",
-                            "子智能体名称 \"${created.requestedName}\" 无效：请使用 1~32 位小写字母、数字或连字符（-），以小写字母开头，且不能使用保留名 \"lead\"。",
+                            "Subagent name \"${created.requestedName}\" is invalid: use 1–32 lowercase letters, digits, or hyphens (-), starting with a lowercase letter, and do not use the reserved name \"lead\".",
                         )
                     }
                     is SubagentSessionStore.CreateOutcome.DuplicateName -> {
                         controllerBinding.close()
                         val hint = if (created.currentlyRunning) {
-                            "名称为 \"${created.requestedName}\" 的子智能体当前正在运行中；如需并行启动新子任务请换用不同的 name。"
+                            "A subagent named \"${created.requestedName}\" is currently running; use a different name to start a new subtask in parallel."
                         } else {
-                            "当前会话已存在名为 \"${created.requestedName}\" 的子智能体；若要在此前上下文基础上继续推进请改传 resume=\"${created.requestedName}\"，若要开启全新独立子智能体请换用不同的 name。"
+                            "This session already has a subagent named \"${created.requestedName}\"; to continue from its prior context pass resume=\"${created.requestedName}\", or use a different name to start a new independent subagent."
                         }
                         return errorResult("DUPLICATE_SUBAGENT_NAME", hint)
                     }
@@ -202,7 +202,7 @@ internal class SubagentExecutor(
         }.getOrElse { throwable ->
             SubagentSessionStore.releaseActive(sessionScopeKey, subagentId)
             controllerBinding.close()
-            return errorResult("SUBAGENT_CONFIG_ERROR", throwable.message ?: "无法加载子智能体模型配置")
+            return errorResult("SUBAGENT_CONFIG_ERROR", throwable.message ?: "Unable to load subagent model configuration")
         }
 
         val modelLabel = resolvedConfig.modelDisplayName.ifBlank { resolvedConfig.model }
@@ -399,8 +399,8 @@ internal class SubagentExecutor(
                 cancelled = cancelled,
             )
             val errorMessage = when {
-                userStoppedSingle -> AppStrings.get(R.string.subagent_status_stopped, "已停止")
-                cancelled -> AppStrings.get(R.string.subagent_status_stopped, "已停止")
+                userStoppedSingle -> AppStrings.get(R.string.subagent_status_stopped, "Stopped")
+                cancelled -> AppStrings.get(R.string.subagent_status_stopped, "Stopped")
                 else -> throwable.message ?: throwable.javaClass.simpleName
             }
             if (cancelled) {
@@ -514,17 +514,17 @@ internal class SubagentExecutor(
             if (stopReason == SubagentActivitySnapshot.STOP_MAX_STEPS) {
                 put(
                     "notice",
-                    "该子智能体已触达单次步数上限（max_steps）并输出阶段交接；若仍有关键步骤未完成，可通过 resume 续接继续推进。",
+                    "This subagent reached the per-run step limit (max_steps) and returned a handoff. If key steps remain, resume to continue.",
                 )
             } else if (stopReason == SubagentActivitySnapshot.STOP_REPEAT_BREAKER) {
                 put(
                     "notice",
-                    "该子智能体因连续重复相同工具调用触发防空转收尾（repeat_breaker）；如需继续，请在 resume 时补充缺失输入或明确更换执行路径。",
+                    "This subagent stopped after repeating the same tool call (repeat_breaker). To continue, resume with the missing input or a different execution path.",
                 )
             }
             put(
                 "resume_hint",
-                "如需在此子智能体已有上下文基础上继续追问或推进，可调用 subagent(resume=\"$subagentId\", description=\"...\", prompt=\"...\")。",
+                "To follow up or continue from this subagent's existing context, call subagent(resume=\"$subagentId\", description=\"...\", prompt=\"...\").",
             )
         }
         .toString()
@@ -579,22 +579,22 @@ internal class SubagentExecutor(
                 // 用户主动停止单实例时故意不提供 resume_hint，避免主模型违背用户意图自动重启。
                 put(
                     "next_step",
-                    "用户已手动停止该子智能体（$subagentId）。请尊重用户意图，结合现有信息直接回复，除非用户再次要求，否则不要重启或重试该子任务。",
+                    "The user manually stopped this subagent ($subagentId). Respect that intent and reply from the information already available. Do not restart or retry this subtask unless the user asks again.",
                 )
             } else if (!cancelled) {
                 val guidance = when (stopReason) {
                     SubagentActivitySnapshot.STOP_CONTENT_FILTER ->
-                        "上游服务商内容审核拦截了该子任务输出；请勿原样 resume，建议改写拆分任务或由主 Agent 直接处理。"
+                        "The upstream provider's content filter blocked this subtask output. Do not resume it unchanged; rewrite or split the task, or handle it directly in the main Agent."
                     SubagentActivitySnapshot.STOP_MAX_TOKENS ->
-                        "子任务单轮输出达到长度上限；可调用 subagent(resume=\"$subagentId\", description=\"$description\", prompt=\"请精简输出未完结论\") 续接。"
+                        "The subtask hit the per-turn output length limit. Resume with subagent(resume=\"$subagentId\", description=\"$description\", prompt=\"Summarize the unfinished conclusion more briefly\")."
                     else ->
-                        "可调用 subagent(resume=\"$subagentId\", description=\"$description\", prompt=\"继续完成未完部分\") 恢复执行，或由主 Agent 直接接手。"
+                        "Resume with subagent(resume=\"$subagentId\", description=\"$description\", prompt=\"Continue the unfinished work\"), or take over directly in the main Agent."
                 }
                 put("next_step", guidance)
                 if (stopReason != SubagentActivitySnapshot.STOP_CONTENT_FILTER) {
                     put(
                         "resume_hint",
-                        "subagent(resume=\"$subagentId\", description=\"$description\", prompt=\"继续完成未完部分\")",
+                        "subagent(resume=\"$subagentId\", description=\"$description\", prompt=\"Continue the unfinished work\")",
                     )
                 }
             }
@@ -727,7 +727,7 @@ internal class SubagentExecutor(
         private var totalToolSteps = 0
         private var status = SubagentActivitySnapshot.STATUS_RUNNING
         private var stopReason = ""
-        private var currentAction = AppStrings.get(R.string.subagent_i18n_action_thinking, "正在思考…")
+        private var currentAction = AppStrings.get(R.string.subagent_i18n_action_thinking, "Thinking…")
         private val roundTexts = linkedMapOf<Int, StringBuilder>()
         private var finalOutput = ""
         private var errorText: String? = null
@@ -742,13 +742,13 @@ internal class SubagentExecutor(
 
         fun markQueued() = synchronized(lock) {
             status = SubagentActivitySnapshot.STATUS_QUEUED
-            currentAction = AppStrings.get(R.string.subagent_status_queued, "排队等待执行…")
+            currentAction = AppStrings.get(R.string.subagent_status_queued, "Queued…")
         }
 
         fun markRunning() = synchronized(lock) {
             if (status == SubagentActivitySnapshot.STATUS_QUEUED) {
                 status = SubagentActivitySnapshot.STATUS_RUNNING
-                currentAction = AppStrings.get(R.string.subagent_i18n_action_thinking, "正在思考…")
+                currentAction = AppStrings.get(R.string.subagent_i18n_action_thinking, "Thinking…")
             }
         }
 
@@ -758,9 +758,9 @@ internal class SubagentExecutor(
                     status = SubagentActivitySnapshot.STATUS_RUNNING
                     pendingStepUsage = null
                     currentAction = if (event.round <= 1) {
-                        AppStrings.get(R.string.subagent_i18n_action_thinking, "正在思考…")
+                        AppStrings.get(R.string.subagent_i18n_action_thinking, "Thinking…")
                     } else {
-                        AppStrings.get(R.string.subagent_i18n_action_thinking_round, "第 %1\$d 轮思考…", event.round)
+                        AppStrings.get(R.string.subagent_i18n_action_thinking_round, "Thinking (round %1\$d)…", event.round)
                     }
                     true
                 }
@@ -780,19 +780,19 @@ internal class SubagentExecutor(
                                 SubagentStepSnapshot(
                                     id = stepId,
                                     kind = SubagentStepSnapshot.KIND_THINKING,
-                                    title = AppStrings.get(R.string.subagent_i18n_step_thinking, "思考"),
+                                    title = AppStrings.get(R.string.subagent_i18n_step_thinking, "Thinking"),
                                     detail = event.delta.takeLastUtf16Safe(MAX_STEP_DETAIL_CHARS),
                                     status = SubagentStepSnapshot.STATUS_RUNNING,
                                 ),
                             )
                         }
-                        currentAction = AppStrings.get(R.string.subagent_i18n_action_thinking, "正在思考…")
+                        currentAction = AppStrings.get(R.string.subagent_i18n_action_thinking, "Thinking…")
                         false
                     }
 
                     AgentEvent.AssistantBlockKind.TEXT -> {
                         roundTexts.getOrPut(event.round) { StringBuilder() }.append(event.delta)
-                        currentAction = AppStrings.get(R.string.subagent_i18n_action_summarizing, "正在整理汇报…")
+                        currentAction = AppStrings.get(R.string.subagent_i18n_action_summarizing, "Summarizing report…")
                         false
                     }
 
@@ -871,15 +871,13 @@ internal class SubagentExecutor(
                             detail = combinedDetail,
                         )
                     }
-                    currentAction = AppStrings.get(R.string.subagent_i18n_action_analyzing, "正在分析结果…")
+                    currentAction = AppStrings.get(R.string.subagent_i18n_action_analyzing, "Analyzing results…")
                     true
                 }
 
                 is AgentEvent.ModelRetryScheduled -> {
                     val delaySeconds = (event.delayMs / 1_000).coerceAtLeast(1)
-                    currentAction = AppStrings.get(
-                        R.string.subagent_i18n_action_retrying,
-                        "模型暂时不可用，%1\$d 秒后重试（%2\$d/%3\$d）…",
+                    currentAction = AppStrings.get(R.string.subagent_i18n_action_retrying, "Model temporarily unavailable, retrying in %1\$ds (%2\$d/%3\$d)…",
                         delaySeconds,
                         event.attempt,
                         event.maxAttempts,
@@ -922,9 +920,9 @@ internal class SubagentExecutor(
             finalOutput = content.trim().takeUtf16Safe(MAX_PERSISTED_OUTPUT_CHARS)
             val tools = toolCount()
             currentAction = if (tools > 0) {
-                AppStrings.get(R.string.subagent_completed_with_tools, "完成 · %1\$d 次工具调用", tools)
+                AppStrings.get(R.string.subagent_completed_with_tools, "Completed · %1\$d tool calls", tools)
             } else {
-                AppStrings.get(R.string.subagent_status_completed, "完成")
+                AppStrings.get(R.string.subagent_status_completed, "Completed")
             }
         }
 
@@ -935,14 +933,14 @@ internal class SubagentExecutor(
             errorText = error.takeUtf16Safe(1_000)
             if (partial.isNotBlank()) finalOutput = partial.takeUtf16Safe(MAX_PARTIAL_OUTPUT_CHARS)
             currentAction = error.lineSequence().firstOrNull()?.takeUtf16Safe(80)
-                ?: AppStrings.get(R.string.subagent_i18n_action_failed, "执行失败")
+                ?: AppStrings.get(R.string.subagent_i18n_action_failed, "Execution failed")
         }
 
         fun markCancelled(partial: String, reason: String) = synchronized(lock) {
             finishAllRunningSteps(SubagentStepSnapshot.STATUS_FAILED)
             status = SubagentActivitySnapshot.STATUS_CANCELLED
             stopReason = reason
-            val stopped = AppStrings.get(R.string.subagent_status_stopped, "已停止")
+            val stopped = AppStrings.get(R.string.subagent_status_stopped, "Stopped")
             errorText = stopped
             if (partial.isNotBlank()) finalOutput = partial.takeUtf16Safe(MAX_PARTIAL_OUTPUT_CHARS)
             currentAction = stopped
@@ -961,7 +959,7 @@ internal class SubagentExecutor(
             }.takeLast(8)
             if (completedTools.isEmpty()) return ""
             buildString {
-                appendLine("[已完成步骤记录]")
+                appendLine("[Completed step log]")
                 completedTools.forEach { step ->
                     append("- ").append(step.title.ifBlank { step.toolName })
                     if (step.detail.isNotBlank()) {
