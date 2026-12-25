@@ -21,7 +21,7 @@ import top.yukonga.miuix.kmp.preference.ArrowPreference
 @Composable
 internal fun SpeechVoiceSection(store: SpeechSettingsStore) {
     val settings = store.settings
-    if (settings.tts == TtsProvider.NONE) return
+    if (settings.tts == TtsProvider.NONE || settings.tts == TtsProvider.ANDROID_NATIVE) return
     val resolved = SpeechModelCatalog.resolveTts(settings)
     val voice = SpeechModelCatalog.voiceFor(settings, settings.tts)
     val presets = SpeechVoiceCatalog.presetsForGroup(resolved.voiceGroup)
@@ -107,5 +107,5 @@ private fun voiceNoteText(provider: TtsProvider, modelId: String, voiceGroup: St
     TtsProvider.MIMO -> stringResource(R.string.speech_mimo_voice_note)
     TtsProvider.DEEPSEEK -> stringResource(R.string.speech_deepseek_voice_note)
     TtsProvider.OPENAI_COMPATIBLE -> stringResource(R.string.speech_openai_voice_note)
-    TtsProvider.NONE -> ""
+    TtsProvider.NONE, TtsProvider.ANDROID_NATIVE -> ""
 }

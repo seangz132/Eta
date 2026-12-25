@@ -58,11 +58,11 @@ class AgentRoleplayRuntimeTest {
         val provider = provider { request ->
             val text = request.messages.toString()
             assertTrue(text.contains("林舟"))
-            assertTrue(text.contains("工具合同"))
-            assertFalse(text.contains("你是 Eta。"))
+            assertTrue(text.contains("tool contract"))
+            assertFalse(text.contains("You are Eta."))
             assertFalse(text.contains("PROVIDER_IDENTITY"))
-            assertFalse(text.contains("现实工具操作仍由 Eta 完成"))
-            assertTrue(text.contains("执行现实任务时也保持角色的身份和语气"))
+            assertFalse(text.contains("Real tool operations are still performed by Eta"))
+            assertTrue(text.contains("Stay in character from the persona that follows, including while doing real-world tasks"))
             val names = request.tools.map { it.name }
             assertTrue("observe_screen" in names)
             assertTrue("memory_get" in names)
@@ -259,7 +259,7 @@ class AgentRoleplayRuntimeTest {
     fun roleplaySummarySeparatesStoryFromRealExecution() {
         val provider = provider { request ->
             assertEquals(ProviderRequestPurpose.COMPACTION, request.purpose)
-            assertTrue(request.messages.toString().contains("虚构剧情与真实设备操作分开记录"))
+            assertTrue(request.messages.toString().contains("Record fictional story actions separately from real device operations"))
             reply("剧情：二人在塔下相识。现实：尚未执行设备操作。")
         }
         val messages = mutableListOf<AgentMessage>(AgentMessage.system("固定规则"))

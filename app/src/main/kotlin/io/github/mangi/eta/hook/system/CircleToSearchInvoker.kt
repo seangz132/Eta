@@ -28,7 +28,7 @@ internal object CircleToSearchInvoker {
     ): Boolean {
         if (!HookSupport.isPackageInstalled(context, ModuleConfig.GOOGLE_PACKAGE)) {
             logger.warnThrottled("${source}_cts_google_missing") {
-                "$source: Google App 未安装，$fallbackMessage"
+                "$source: Google App is not installed, $fallbackMessage"
             }
             return false
         }
@@ -36,14 +36,14 @@ internal object CircleToSearchInvoker {
         val intent = Intent(ModuleConfig.CONTEXTUAL_SEARCH_ACTION).setPackage(ModuleConfig.GOOGLE_PACKAGE)
         if (!HookSupport.resolvesActivity(context, intent)) {
             logger.warnThrottled("${source}_cts_entry_missing") {
-                "$source: Google App 未暴露 Contextual Search 入口，$fallbackMessage"
+                "$source: Google App does not expose a Contextual Search entry, $fallbackMessage"
             }
             return false
         }
 
         val binder = getContextualSearchBinder() ?: run {
             logger.warnThrottled("${source}_cts_service_missing") {
-                "$source: contextual_search service 不可用，$fallbackMessage"
+                "$source: contextual_search service unavailable, $fallbackMessage"
             }
             return false
         }
@@ -71,13 +71,13 @@ internal object CircleToSearchInvoker {
             } else {
                 startContextualSearch.method.invoke(service, entryPoint)
             }
-            logger.debug { "$source: 已触发 Circle to Search" }
+            logger.debug { "$source: Circle to Search triggered" }
             true
         }.getOrElse { throwable ->
             logger.errorThrottled(
                 key = "${source}_cts_trigger_failed",
                 throwable = throwable
-            ) { "$source: 触发 Circle to Search 失败" }
+            ) { "$source: failed to trigger Circle to Search" }
             false
         }
     }

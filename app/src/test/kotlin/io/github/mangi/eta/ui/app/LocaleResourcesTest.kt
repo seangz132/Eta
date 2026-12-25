@@ -152,7 +152,7 @@ class LocaleResourcesTest {
 
         // 验证动态解析器随语言切换实时更新，不在伴生对象或默认列表中静态固化。
         applyLocale("en-US")
-        assertEquals("Queued…", AppStrings.get(R.string.subagent_status_queued, "排队等待执行…"))
+        assertEquals("Queued…", AppStrings.get(R.string.subagent_status_queued, "Queued…"))
         assertEquals("Max parallel subagents", context.getString(R.string.subagent_settings_max_concurrent))
         assertEquals("Alibaba Bailian", BuiltinProviders.localizedDisplayName(BuiltinProviders.BAILIAN_ID, "阿里百炼"))
         assertEquals("Custom Bailian", BuiltinProviders.localizedDisplayName(BuiltinProviders.BAILIAN_ID, "Custom Bailian"))
@@ -163,7 +163,7 @@ class LocaleResourcesTest {
         assertEquals("阿里百炼", BuiltinProviders.localizedDisplayName(BuiltinProviders.BAILIAN_ID, "阿里百炼"))
 
         applyLocale("zh-TW")
-        assertEquals("排隊等待執行…", AppStrings.get(R.string.subagent_status_queued, "排队等待执行…"))
+        assertEquals("排隊等待執行…", AppStrings.get(R.string.subagent_status_queued, "Queued…"))
         assertEquals("最大平行數量", context.getString(R.string.subagent_settings_max_concurrent))
         assertEquals(
             context.getString(R.string.provider_i18n_builtin_bailian),

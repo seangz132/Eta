@@ -142,7 +142,7 @@ internal object BoundedFileCopy {
 
     private fun StorageSpace.isMeasurable(): Boolean = totalBytes > 0L || usableBytes > 0L
 
-    class TooLargeException : IOException("文件超过大小限制")
+    class TooLargeException : IOException("File exceeds the size limit")
 
-    class InsufficientStorageException : IOException("设备可用存储空间不足")
+    class InsufficientStorageException : IOException("Not enough free storage on the device")
 }

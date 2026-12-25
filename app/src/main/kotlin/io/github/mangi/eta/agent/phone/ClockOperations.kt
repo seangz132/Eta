@@ -35,18 +35,18 @@ internal class ClockOperations(
             "update_alarm_time",
             "set_alarm_enabled",
             "delete_alarm" -> change(tool, args)
-            else -> PhoneOperation.failure("UNKNOWN_TOOL", "未知时钟操作")
+            else -> PhoneOperation.failure("UNKNOWN_TOOL", "Unknown Clock operation")
         }
 
     private fun call(method: String, extras: Bundle = Bundle()): Bundle {
         if (method != "get_alarm_list") onMutation()
         val result =
             resolver.call(uri, method, null, extras)
-                ?: PhoneOperation.error("CLOCK_UNAVAILABLE", "时钟未返回操作结果")
+                ?: PhoneOperation.error("CLOCK_UNAVAILABLE", "Clock did not return an operation result")
         if (!result.containsKey("result"))
-            PhoneOperation.error("CLOCK_RESULT_UNCONFIRMED", "时钟没有返回明确状态，请先查询结果")
+            PhoneOperation.error("CLOCK_RESULT_UNCONFIRMED", "Clock did not return a clear status; query the result first")
         if (result.getInt("result", -1) != 1)
-            PhoneOperation.error("CLOCK_OPERATION_REJECTED", "时钟拒绝操作，可能未找到目标、状态不匹配或达到容量限制")
+            PhoneOperation.error("CLOCK_OPERATION_REJECTED", "Clock refused the operation; the target may be missing, the state may not match, or capacity may be full")
         return result
     }
 
@@ -54,12 +54,12 @@ internal class ClockOperations(
         if (!bundle.containsKey("alarm_id_list")) return emptyList()
         val ids =
             bundle.getLongArray("alarm_id_list")
-                ?: PhoneOperation.error("CLOCK_PROTOCOL_UNSUPPORTED", "时钟返回的 ID 类型不兼容")
+                ?: PhoneOperation.error("CLOCK_PROTOCOL_UNSUPPORTED", "Clock returned an incompatible ID type")
         val hours = bundle.getIntArray("alarm_hour_list")
         val minutes = bundle.getIntArray("alarm_min_list")
         val enabled = bundle.getBooleanArray("alarm_state_list")
         if (hours?.size != ids.size || minutes?.size != ids.size || enabled?.size != ids.size)
-            PhoneOperation.error("CLOCK_PROTOCOL_UNSUPPORTED", "时钟返回的记录字段不完整")
+            PhoneOperation.error("CLOCK_PROTOCOL_UNSUPPORTED", "Clock returned incomplete record fields")
         val labels = bundle.getStringArray("alarm_label_list")
         val repeats = bundle.getIntArray("alarm_repeat_set_list")
         val uuids = bundle.getStringArray("alarm_uuid_list")
@@ -81,14 +81,14 @@ internal class ClockOperations(
         val days =
             args.optJSONArray("repeat_days")
                 ?: if (args.has("repeat_days"))
-                    PhoneOperation.error("INVALID_ARGUMENT", "repeat_days 必须是数组")
+                    PhoneOperation.error("INVALID_ARGUMENT", "repeat_days must be an array")
                 else JSONArray()
-        if (days.length() > 7) PhoneOperation.error("INVALID_ARGUMENT", "重复星期数量无效")
+        if (days.length() > 7) PhoneOperation.error("INVALID_ARGUMENT", "Invalid number of repeat weekdays")
         val bits =
             (0 until days.length())
                 .map {
                     dayBits[days.optString(it)]
-                        ?: PhoneOperation.error("INVALID_ARGUMENT", "重复星期无效")
+                        ?: PhoneOperation.error("INVALID_ARGUMENT", "Invalid repeat weekday")
                 }
                 .fold(0) { a, b -> a or b }
         val bundle =
@@ -120,7 +120,7 @@ internal class ClockOperations(
         val id = PhoneOperation.id(args, "alarm_id")
         val before =
             alarms().firstOrNull { it.optString("alarm_id") == id.toString() }
-                ?: PhoneOperation.error("ALARM_NOT_FOUND", "未找到指定闹钟")
+                ?: PhoneOperation.error("ALARM_NOT_FOUND", "Specified alarm not found")
         val bundle = Bundle().apply { putLong("alarm_id", id) }
         val expected = JSONObject(before.toString())
         when (tool) {

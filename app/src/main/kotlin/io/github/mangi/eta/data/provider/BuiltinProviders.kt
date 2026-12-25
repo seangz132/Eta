@@ -87,7 +87,7 @@ internal object BuiltinProviders {
         ),
         OpenAiCompatibleProviderSetting(
             id = BAILIAN_ID,
-            name = "阿里百炼",
+            name = "Alibaba Cloud Model Studio",
             baseUrl = "https://dashscope.aliyuncs.com/compatible-mode/v1",
             sourceType = ProviderSourceTypes.BAILIAN,
             isBuiltIn = true,
@@ -96,7 +96,7 @@ internal object BuiltinProviders {
         ),
         OpenAiCompatibleProviderSetting(
             id = VOLCENGINE_ID,
-            name = "火山方舟",
+            name = "Volcengine Ark",
             baseUrl = "https://ark.cn-beijing.volces.com/api/v3",
             sourceType = ProviderSourceTypes.VOLCENGINE,
             isBuiltIn = true,
@@ -106,7 +106,7 @@ internal object BuiltinProviders {
         ),
         OpenAiCompatibleProviderSetting(
             id = ZHIPU_ID,
-            name = "智谱 AI",
+            name = "Zhipu AI",
             baseUrl = "https://open.bigmodel.cn/api/v1",
             sourceType = ProviderSourceTypes.ZHIPU,
             isBuiltIn = true,
@@ -116,7 +116,7 @@ internal object BuiltinProviders {
         ),
         OpenAiCompatibleProviderSetting(
             id = HUNYUAN_ID,
-            name = "腾讯混元",
+            name = "Tencent Hunyuan",
             baseUrl = "https://tokenhub.tencentmaas.com/v1",
             sourceType = ProviderSourceTypes.HUNYUAN,
             isBuiltIn = true,
@@ -171,7 +171,7 @@ internal object BuiltinProviders {
         ),
         OpenAiCompatibleProviderSetting(
             id = SILICONFLOW_ID,
-            name = "硅基流动",
+            name = "SiliconFlow",
             baseUrl = "https://api.siliconflow.cn/v1",
             sourceType = ProviderSourceTypes.SILICONFLOW,
             isBuiltIn = true,
@@ -226,7 +226,7 @@ internal object BuiltinProviders {
         ),
     )
 
-    private val BAILIAN_DEFAULT_NAMES = setOf("阿里百炼", "阿里百煉", "Alibaba Bailian")
+    private val BAILIAN_DEFAULT_NAMES = setOf("阿里百炼", "阿里百煉", "Alibaba Bailian", "Alibaba Cloud Model Studio")
     private val VOLCENGINE_DEFAULT_NAMES = setOf("火山方舟", "Volcengine Ark")
     private val ZHIPU_DEFAULT_NAMES = setOf("智谱 AI", "智譜 AI", "Zhipu AI")
     private val HUNYUAN_DEFAULT_NAMES = setOf("腾讯混元", "騰訊混元", "Tencent Hunyuan")

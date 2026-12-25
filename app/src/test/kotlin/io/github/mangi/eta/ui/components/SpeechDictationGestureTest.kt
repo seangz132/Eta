@@ -217,7 +217,7 @@ class SpeechDictationGestureTest {
                     session.attach(onReady, onPreview, onEndpoint)
                     session.awaitTranscript()
                 },
-                loadSettings = { SpeechSettings(recognitionEnabled = true) },
+                loadSettings = { SpeechSettings(asr = io.github.mangi.eta.data.model.AsrProvider.QWEN_REALTIME, recognitionEnabled = true) },
                 loadCredentials = { SpeechCredentials(qwenAsr = "test-key", doubaoAsr = "test-key") },
                 onHoldResult = holdResults::add,
                 onResult = tapResults::add,

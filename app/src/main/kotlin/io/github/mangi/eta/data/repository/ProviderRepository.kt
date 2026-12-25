@@ -92,13 +92,13 @@ internal object ProviderRepository {
     suspend fun updateProvider(provider: ProviderSetting) {
         mutationMutex.withLock {
             val previous = requireNotNull(providerById(provider.id)) {
-                AppStrings.get(R.string.repo_err_provider_not_found, "Provider 不存在")
+                AppStrings.get(R.string.repo_err_provider_not_found, "Provider not found")
             }
             if (previous.authMode != provider.authMode) {
                 forgetCredentials(provider.id)
             }
             require(dao().updateProvider(provider.toEntity()) == 1) {
-                AppStrings.get(R.string.repo_err_provider_not_found, "Provider 不存在")
+                AppStrings.get(R.string.repo_err_provider_not_found, "Provider not found")
             }
         }
         repairSelection()
@@ -106,7 +106,7 @@ internal object ProviderRepository {
 
     internal suspend fun replaceModels(providerId: String, models: List<Model>) {
         val provider = requireNotNull(providerById(providerId)) {
-            AppStrings.get(R.string.repo_err_provider_not_found, "Provider 不存在")
+            AppStrings.get(R.string.repo_err_provider_not_found, "Provider not found")
         }
         dao().replaceModels(
             providerId = providerId,
@@ -147,9 +147,7 @@ internal object ProviderRepository {
             val nextOrder = (allProviders().maxOfOrNull { it.sortOrder } ?: -1) + 1
             source.deepCopy(
                 id = newId(),
-                name = AppStrings.get(
-                    R.string.repo_err_provider_copy_name,
-                    "%1\$s 副本",
+                name = AppStrings.get(R.string.repo_err_provider_copy_name, "%1\$s Copy",
                     source.name,
                 ),
                 sortOrder = nextOrder,

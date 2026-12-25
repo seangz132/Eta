@@ -9,7 +9,7 @@ internal object AgentFileVisionToolCatalog {
         tools.put(
             AgentToolSchema.function(
                 name = "read_image",
-                description = "读取用户指定路径或系统相册 URI 中的一张图片，并作为视觉输入提供给模型。同一轮最多调用一次；需要查看多张图片时，等待当前图片返回并观察后，再在下一轮读取下一张。",
+                description = "Read one image from a user-specified path or system gallery URI and provide it to the model as visual input. Call this at most once per turn. To view multiple images, wait for the current image to return and inspect it, then read the next image on a later turn.",
                 parameters = JSONObject()
                     .put("type", "object")
                     .put(
@@ -19,7 +19,7 @@ internal object AgentFileVisionToolCatalog {
                             JSONObject()
                                 .put("type", "string")
                                 .put("maxLength", 1_024)
-                                .put("description", "任意绝对图片路径、file URI 或系统相册 content URI；本机路径由 Root 读取"),
+                                .put("description", "Any absolute image path, file URI, or system gallery content URI; local paths are read with Root"),
                         ),
                     )
                     .put("required", JSONArray(listOf("path"))),

@@ -84,12 +84,12 @@ internal class McpOAuthClient(
             ?: canonicalResource.toHttpUrlOrNull()?.let { "${it.scheme}://${it.host}${explicitPortSuffix(it)}" }
             ?: throw McpOAuthException(
                 "mcp_oauth_discovery_failed",
-                AppStrings.get(R.string.mcp_oauth_err_discovery_failed, "无法发现此 MCP 服务器的 OAuth 授权配置"),
+                AppStrings.get(R.string.mcp_oauth_err_discovery_failed, "Could not discover OAuth metadata for this MCP server."),
             )
         val asMetadata = fetchAuthorizationServerMetadata(issuerUrl, controller)
             ?: throw McpOAuthException(
                 "mcp_oauth_discovery_failed",
-                AppStrings.get(R.string.mcp_oauth_err_discovery_failed, "无法发现此 MCP 服务器的 OAuth 授权配置"),
+                AppStrings.get(R.string.mcp_oauth_err_discovery_failed, "Could not discover OAuth metadata for this MCP server."),
             )
         val scope = challenge?.scope?.takeIf(String::isNotBlank)
             ?: prm?.scopesSupported?.takeIf(List<String>::isNotEmpty)?.joinToString(" ")
@@ -121,7 +121,7 @@ internal class McpOAuthClient(
         } catch (_: IOException) {
             throw McpOAuthException(
                 "mcp_oauth_callback_unavailable",
-                AppStrings.get(R.string.auth_err_callback_unavailable, "无法接收登录回调，请重试"),
+                AppStrings.get(R.string.auth_err_callback_unavailable, "Could not receive sign-in callback. Please retry."),
             )
         }
         return receiver.use { loopback ->
@@ -146,7 +146,7 @@ internal class McpOAuthClient(
                 ?.toString()
                 ?: throw McpOAuthException(
                     "mcp_oauth_invalid_metadata",
-                    AppStrings.get(R.string.mcp_oauth_err_invalid_metadata, "OAuth 授权元数据无效"),
+                    AppStrings.get(R.string.mcp_oauth_err_invalid_metadata, "OAuth authorization metadata is invalid."),
                 )
 
             controller.throwIfCancelled()
@@ -156,7 +156,7 @@ internal class McpOAuthClient(
             } catch (error: ProviderAuthException) {
                 throw McpOAuthException(
                     error.code,
-                    error.message ?: AppStrings.get(R.string.mcp_connection_failed, "无法连接 MCP 服务器"),
+                    error.message ?: AppStrings.get(R.string.mcp_connection_failed, "Could not connect to the MCP server"),
                 )
             }
 
@@ -194,14 +194,14 @@ internal class McpOAuthClient(
         if (credential.refreshToken.isBlank() || credential.tokenEndpoint.isBlank() || credential.clientId.isBlank()) {
             throw McpOAuthException(
                 "mcp_oauth_reauth_required",
-                AppStrings.get(R.string.mcp_oauth_err_reauth_required, "MCP OAuth 授权已失效，请重新授权"),
+                AppStrings.get(R.string.mcp_oauth_err_reauth_required, "MCP OAuth authorization has expired; please authorize again."),
                 requiresReauthorization = true,
             )
         }
         val safeTokenEndpoint = validateOAuthUrl(credential.tokenEndpoint)
             ?: throw McpOAuthException(
                 "mcp_oauth_invalid_metadata",
-                AppStrings.get(R.string.mcp_oauth_err_invalid_metadata, "OAuth 授权元数据无效"),
+                AppStrings.get(R.string.mcp_oauth_err_invalid_metadata, "OAuth authorization metadata is invalid."),
                 requiresReauthorization = true,
             )
         val form = linkedMapOf(
@@ -286,9 +286,7 @@ internal class McpOAuthClient(
         }
         val registrationEndpoint = metadata.registrationEndpoint ?: throw McpOAuthException(
             "mcp_oauth_registration_unsupported",
-            AppStrings.get(
-                R.string.mcp_oauth_err_registration_unsupported,
-                "此服务器不支持动态客户端注册，请在高级选项中填写预注册的 Client ID",
+            AppStrings.get(R.string.mcp_oauth_err_registration_unsupported, "Dynamic client registration is not supported; enter a pre-registered Client ID in advanced options.",
             ),
         )
         val preferredAuth = if (metadata.tokenEndpointAuthMethods.isEmpty() || "none" in metadata.tokenEndpointAuthMethods) {
@@ -307,15 +305,13 @@ internal class McpOAuthClient(
         } catch (error: ProviderAuthException) {
             throw McpOAuthException(
                 error.code,
-                error.message ?: AppStrings.get(R.string.mcp_connection_failed, "无法连接 MCP 服务器"),
+                error.message ?: AppStrings.get(R.string.mcp_connection_failed, "Could not connect to the MCP server"),
             )
         }
         if (!response.successful) {
             throw McpOAuthException(
                 "mcp_oauth_registration_failed",
-                AppStrings.get(
-                    R.string.mcp_oauth_err_registration_failed,
-                    "动态注册 OAuth 客户端失败（HTTP %1\$d）",
+                AppStrings.get(R.string.mcp_oauth_err_registration_failed, "Dynamic OAuth client registration failed (HTTP %1\$d).",
                     response.status,
                 ),
             )
@@ -323,7 +319,7 @@ internal class McpOAuthClient(
         val clientId = response.json.optString("client_id").trim().takeIf { it.isNotEmpty() && it.length <= 2_048 }
             ?: throw McpOAuthException(
                 "mcp_oauth_registration_failed",
-                AppStrings.get(R.string.mcp_oauth_err_invalid_metadata, "OAuth 授权元数据无效"),
+                AppStrings.get(R.string.mcp_oauth_err_invalid_metadata, "OAuth authorization metadata is invalid."),
             )
         val clientSecret = response.json.optString("client_secret").takeIf { it.isNotBlank() && it != "null" }.orEmpty()
         val declaredMethod = response.json.optString("token_endpoint_auth_method")
@@ -362,7 +358,7 @@ internal class McpOAuthClient(
         } catch (error: ProviderAuthException) {
             throw McpOAuthException(
                 error.code,
-                error.message ?: AppStrings.get(R.string.mcp_connection_failed, "无法连接 MCP 服务器"),
+                error.message ?: AppStrings.get(R.string.mcp_connection_failed, "Could not connect to the MCP server"),
             )
         }
     }
@@ -372,13 +368,13 @@ internal class McpOAuthClient(
         if (response.errorCode in TERMINAL_OAUTH_ERRORS) {
             throw McpOAuthException(
                 "mcp_oauth_reauth_required",
-                AppStrings.get(R.string.mcp_oauth_err_reauth_required, "MCP OAuth 授权已失效，请重新授权"),
+                AppStrings.get(R.string.mcp_oauth_err_reauth_required, "MCP OAuth authorization has expired; please authorize again."),
                 requiresReauthorization = true,
             )
         }
         throw McpOAuthException(
             if (refreshing) "mcp_oauth_refresh_failed" else "mcp_oauth_token_exchange_failed",
-            AppStrings.get(R.string.auth_err_request_failed, "授权请求失败（HTTP %1\$d），请稍后重试", response.status),
+            AppStrings.get(R.string.auth_err_request_failed, "Authorization request failed (HTTP %1\$d). Please try again later.", response.status),
         )
     }
 
@@ -394,13 +390,13 @@ internal class McpOAuthClient(
             .takeIf { it.isNotBlank() && it != "null" && it.length <= 65_536 }
             ?: throw McpOAuthException(
                 "mcp_oauth_invalid_token",
-                AppStrings.get(R.string.auth_err_incomplete_response, "授权服务返回的数据不完整"),
+                AppStrings.get(R.string.auth_err_incomplete_response, "Authorization service returned incomplete data."),
             )
         val tokenType = json.optString("token_type").takeIf { it.isNotBlank() && it != "null" }
         if (tokenType != null && !tokenType.equals("Bearer", ignoreCase = true)) {
             throw McpOAuthException(
                 "mcp_oauth_invalid_token",
-                AppStrings.get(R.string.auth_err_invalid_response, "授权服务返回的数据无效"),
+                AppStrings.get(R.string.auth_err_invalid_response, "Authorization service returned invalid data."),
             )
         }
         val expiresAt = if (json.has("expires_in") && !json.isNull("expires_in")) {
@@ -516,7 +512,7 @@ internal class McpOAuthClient(
             if ("S256" !in pkceMethods) {
                 throw McpOAuthException(
                     "mcp_oauth_pkce_unsupported",
-                    AppStrings.get(R.string.mcp_oauth_err_pkce_unsupported, "该 OAuth 授权服务不支持必需的 PKCE S256 校验"),
+                    AppStrings.get(R.string.mcp_oauth_err_pkce_unsupported, "This OAuth server does not advertise required PKCE S256 support."),
                 )
             }
             val issuer = json.optString("issuer").takeIf(String::isNotBlank)?.let(::validateOAuthUrl) ?: issuerUrl

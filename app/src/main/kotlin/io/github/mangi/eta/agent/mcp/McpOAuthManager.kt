@@ -69,7 +69,7 @@ internal object McpOAuthManager {
             val credential = McpServerRepository.oauthCredential(serverId)
                 ?: throw McpOAuthException(
                     "mcp_oauth_reauth_required",
-                    AppStrings.get(R.string.mcp_oauth_err_reauth_required, "MCP OAuth 授权已失效，请重新授权"),
+                    AppStrings.get(R.string.mcp_oauth_err_reauth_required, "MCP OAuth authorization has expired; please authorize again."),
                     requiresReauthorization = true,
                 )
             val now = System.currentTimeMillis()
@@ -83,7 +83,7 @@ internal object McpOAuthManager {
                 }
                 throw McpOAuthException(
                     "mcp_oauth_reauth_required",
-                    AppStrings.get(R.string.mcp_oauth_err_reauth_required, "MCP OAuth 授权已失效，请重新授权"),
+                    AppStrings.get(R.string.mcp_oauth_err_reauth_required, "MCP OAuth authorization has expired; please authorize again."),
                     requiresReauthorization = true,
                 )
             }

@@ -176,7 +176,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         runs.all().forEach { run ->
             run.releaseIncoming()
             run.session.cancel(
-                AppStrings.get(R.string.runtime_err_service_stopped, "Agent Runtime 服务已停止")
+                AppStrings.get(R.string.runtime_err_service_stopped, "Agent Runtime service has stopped")
             )
         }
         // 暂停只由本服务发起，而操作权协调器是进程级的：遗留的暂停会让 Eta MCP 服务的屏幕操作一直等待
@@ -207,7 +207,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
                     val data = msg.data
                     if (data == null) {
                         finishWithFailure(
-                            AppStrings.get(R.string.runtime_err_missing_body, "Agent Runtime 请求缺少消息体"),
+                            AppStrings.get(R.string.runtime_err_missing_body, "Agent Runtime request is missing its payload"),
                             msg.replyTo,
                         )
                         return
@@ -219,7 +219,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
                             "Agent runtime rejected invalid start request: type=${throwable.safeLogType()}"
                         }
                         finishWithFailure(
-                            AppStrings.get(R.string.runtime_err_invalid_format, "Agent Runtime 请求格式无效"),
+                            AppStrings.get(R.string.runtime_err_invalid_format, "Invalid Agent Runtime request format"),
                             msg.replyTo,
                         )
                         return
@@ -228,9 +228,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
                     if (request.runId.isBlank() || (request.operation != AgentRuntimeWire.OP_COMPACT && request.prompt.isBlank() && incoming.images.isEmpty() && !incoming.hasDeferredPrompt)) {
                         incoming.close()
                         finishWithFailure(
-                            AppStrings.get(
-                                R.string.runtime_err_missing_input,
-                                "Agent Runtime 请求缺少 runId 或用户输入",
+                            AppStrings.get(R.string.runtime_err_missing_input, "Agent Runtime request is missing runId or user input",
                             ),
                             msg.replyTo,
                         )
@@ -277,9 +275,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
                                 runId,
                                 false,
                                 "",
-                                AppStrings.get(
-                                    R.string.runtime_err_full_result_unavailable,
-                                    "完整运行结果不可用",
+                                AppStrings.get(R.string.runtime_err_full_result_unavailable, "Full run result is unavailable",
                                 ),
                                 contextSnapshotRef = runId,
                             ),
@@ -359,18 +355,12 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
                             run,
                             when (throwable) {
                                 is AgentRuntimeImageTransfer.ImageTransferException ->
-                                    throwable.message ?: AppStrings.get(
-                                        R.string.runtime_err_read_image_failed,
-                                        "Agent Runtime 无法读取图片",
+                                    throwable.message ?: AppStrings.get(R.string.runtime_err_read_image_failed, "Agent Runtime could not read the image",
                                     )
                                 is RuntimeConfigUnavailableException ->
-                                    AppStrings.get(
-                                        R.string.runtime_err_no_model_configured,
-                                        "请先在 Eta 中配置可用的模型",
+                                    AppStrings.get(R.string.runtime_err_no_model_configured, "Please configure an available model in Eta first",
                                     )
-                                else -> AppStrings.get(
-                                    R.string.runtime_err_prepare_failed,
-                                    "Agent Runtime 无法准备请求",
+                                else -> AppStrings.get(R.string.runtime_err_prepare_failed, "Agent Runtime could not prepare the request",
                                 )
                             },
                         )
@@ -403,7 +393,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
                     request.runId,
                     false,
                     "",
-                    AppStrings.get(R.string.runtime_err_service_stopped, "Agent Runtime 服务已停止"),
+                    AppStrings.get(R.string.runtime_err_service_stopped, "Agent Runtime service has stopped"),
                 ),
             )
             return null
@@ -447,9 +437,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
                             request.runId,
                             false,
                             "",
-                            AppStrings.get(
-                                R.string.runtime_err_finished_recover,
-                                "任务已结束，请恢复完整结果",
+                            AppStrings.get(R.string.runtime_err_finished_recover, "Task has finished; please restore the full result",
                             ),
                             contextSnapshotRef = request.runId,
                             operation = request.operation,
@@ -482,9 +470,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
             if (!executionHeld && !allowBoundFallback) {
                 failBeforeExecution(
                     run,
-                    AppStrings.get(
-                        R.string.runtime_err_fgs_start_failed,
-                        "无法启动后台执行服务，请返回 Eta 后重试",
+                    AppStrings.get(R.string.runtime_err_fgs_start_failed, "Unable to start the background execution service; return to Eta and try again",
                     ),
                 )
                 return null
@@ -710,9 +696,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
                 result.runId,
                 false,
                 "",
-                AppStrings.get(
-                    R.string.runtime_err_result_transfer_failed,
-                    "完整结果传输失败，已保存的历史未删除。请重新打开会话恢复。",
+                AppStrings.get(R.string.runtime_err_result_transfer_failed, "Failed to transfer the full result. Saved history was not deleted; reopen the conversation to restore.",
                 ),
                 contextSnapshotRef = result.runId,
                 operation = result.operation,
@@ -1065,7 +1049,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
                 overlayHost.overlayState = (owner?.overlayState ?: AgentOverlayState.Initial).copy(
                     phase = AgentOverlayPhase.PAUSED,
                     status = AgentOverlayStatus.Paused,
-                    detailText = AppStrings.get(R.string.runtime_detail_gui_paused, "手机操作已暂停"),
+                    detailText = AppStrings.get(R.string.runtime_detail_gui_paused, "Device control paused"),
                 )
                 owner?.overlayState = overlayHost.overlayState
                 syncActiveRunOverlayVisibility(owner ?: displayedRun)

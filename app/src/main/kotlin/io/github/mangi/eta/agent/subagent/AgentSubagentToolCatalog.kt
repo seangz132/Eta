@@ -22,9 +22,9 @@ internal object AgentSubagentToolCatalog {
     }
 
     fun schema(): JSONObject {
-        val description = "派发独立子智能体执行聚焦子任务并返回汇总结果，将冗长的中间工具输出隔离在子上下文之外。" +
-            "互不依赖的多个子任务可在同一轮并行调用。readonly=true 启用只读沙箱，适合多源检索与取证；" +
-            "fork=true 继承当前会话已完成轮次并复用前缀缓存，fork=false 以干净上下文启动。"
+        val description = "Dispatch an independent subagent to run a focused subtask and return a summarized result, keeping lengthy intermediate tool output out of the parent context. " +
+            "Independent subtasks can be called in parallel in the same turn. readonly=true enables a read-only sandbox, suitable for multi-source search and evidence gathering; " +
+            "fork=true inherits completed turns of the current conversation and reuses the prefix cache; fork=false starts with a clean context."
         val properties = JSONObject()
             .put(
                 "description",
@@ -32,7 +32,7 @@ internal object AgentSubagentToolCatalog {
                     .put("type", "string")
                     .put("minLength", 1)
                     .put("maxLength", 120)
-                    .put("description", "展示在时间线上的简短任务标题（3–8 字，使用用户语言）。"),
+                    .put("description", "Short task title shown on the timeline (3–8 words, in the user's language)."),
             )
             .put(
                 "name",
@@ -41,7 +41,7 @@ internal object AgentSubagentToolCatalog {
                     .put("maxLength", 32)
                     .put(
                         "description",
-                        "可选的语义化短名，在当前会话内唯一：1–32 位小写字母、数字或连字符，以小写字母开头（如 \"crash-log\"、\"ui-fixer\"），不能为 \"lead\"；省略时默认 \"agent-1\"、\"agent-2\"。",
+                        "Optional semantic short name, unique in the current conversation: 1–32 lowercase letters, digits, or hyphens, starting with a lowercase letter (for example \"crash-log\" or \"ui-fixer\"); cannot be \"lead\". If omitted, defaults to \"agent-1\", \"agent-2\".",
                     ),
             )
             .put(
@@ -50,7 +50,7 @@ internal object AgentSubagentToolCatalog {
                     .put("type", "string")
                     .put("minLength", 1)
                     .put("maxLength", 24_000)
-                    .put("description", "交给子智能体的任务指令：fork=false 时写清目标、路径、范围与验收标准；fork=true 或使用 resume 时只写增量指令。"),
+                    .put("description", "Task instructions for the subagent: when fork=false, state the goal, paths, scope, and acceptance criteria; when fork=true or using resume, write only incremental instructions."),
             )
             .put(
                 "readonly",
@@ -58,7 +58,7 @@ internal object AgentSubagentToolCatalog {
                     .put("type", "boolean")
                     .put(
                         "description",
-                        "可选（默认 false）。设为 true 启用执行器级只读沙箱，阻止文件写入、终端执行、设备修改与屏幕手势，适合纯调研与取证。",
+                        "Optional (default false). Set true to enable an executor-level read-only sandbox that blocks file writes, terminal execution, device changes, and screen gestures; suitable for research and evidence gathering.",
                     ),
             )
             .put(
@@ -67,7 +67,7 @@ internal object AgentSubagentToolCatalog {
                     .put("type", "boolean")
                     .put(
                         "description",
-                        "可选（默认 false）。设为 true 时继承当前会话截至本轮前已完成的全部轮次并复用缓存；不可与 resume 同时使用。",
+                        "Optional (default false). When true, inherit all completed turns of the current conversation up to this turn and reuse the cache; cannot be used together with resume.",
                     ),
             )
             .put(
@@ -77,7 +77,7 @@ internal object AgentSubagentToolCatalog {
                     .put("maxLength", 64)
                     .put(
                         "description",
-                        "可选，传入当前会话先前返回的 subagent_id（如 \"crash-log\" 或 \"agent-1\"）以续接其上下文。",
+                        "Optional. Pass a subagent_id previously returned in the current conversation (for example \"crash-log\" or \"agent-1\") to continue that context.",
                     ),
             )
         val parameters = JSONObject()

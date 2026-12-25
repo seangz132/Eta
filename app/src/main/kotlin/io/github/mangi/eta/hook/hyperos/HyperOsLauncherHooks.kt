@@ -29,7 +29,7 @@ internal object HyperOsLauncherHooks {
         if (method == null || method.returnType != Void.TYPE || getInstance == null ||
             !Modifier.isStatic(getInstance.modifiers) || !Context::class.java.isAssignableFrom(getInstance.returnType)
         ) {
-            hooks.missing("hyperos.gesture-manager", "NavStubGestureEventManager.handleLongPressEvent", "HyperOS: 手势管理器入口或 Application.getInstance 不匹配")
+            hooks.missing("hyperos.gesture-manager", "NavStubGestureEventManager.handleLongPressEvent", "HyperOS: gesture manager entry or Application.getInstance mismatch")
             return false
         }
         return hooks.intercept("hyperos.gesture-manager", method, "NavStubGestureEventManager.handleLongPressEvent") { chain ->
@@ -45,7 +45,7 @@ internal object HyperOsLauncherHooks {
             HookSupport.findMethod(it, "invokeOmni", Context::class.java, Int::class.javaPrimitiveType!!, Int::class.javaPrimitiveType!!)
         }
         if (method == null || method.returnType !in setOf(Void.TYPE, Boolean::class.javaPrimitiveType)) {
-            hooks.missing("hyperos.invoke-omni", "CircleToSearchHelper.invokeOmni", "HyperOS: invokeOmni 签名不匹配")
+            hooks.missing("hyperos.invoke-omni", "CircleToSearchHelper.invokeOmni", "HyperOS: invokeOmni signature mismatch")
             return false
         }
         return hooks.intercept("hyperos.invoke-omni", method, "CircleToSearchHelper.invokeOmni") { chain ->
@@ -62,7 +62,7 @@ internal object HyperOsLauncherHooks {
         if (method == null || method.returnType != Void.TYPE || context == null ||
             !Context::class.java.isAssignableFrom(context.type)
         ) {
-            hooks.missing("hyperos.navbar-event", "NavBarEventHelper.onLongPress", "HyperOS: 导航条事件入口或 mContext 不匹配")
+            hooks.missing("hyperos.navbar-event", "NavBarEventHelper.onLongPress", "HyperOS: nav-bar event entry or mContext mismatch")
             return false
         }
         return hooks.intercept("hyperos.navbar-event", method, "NavBarEventHelper.onLongPress") { chain ->

@@ -111,9 +111,7 @@ internal object GitHubGitTransport {
                     if (entryCount > MAX_ARCHIVE_SCAN_ENTRIES) {
                         throw GitHubSkillSourceException(
                             "GITHUB_RESPONSE_TOO_LARGE",
-                            AppStrings.get(
-                                R.string.skill_i18n_github_response_too_large,
-                                "GitHub 响应超过安全上限",
+                            AppStrings.get(R.string.skill_i18n_github_response_too_large, "GitHub response exceeded the safety size limit",
                             ),
                         )
                     }
@@ -144,9 +142,7 @@ internal object GitHubGitTransport {
         } catch (failure: IOException) {
             throw GitHubSkillSourceException(
                 "INVALID_GITHUB_RESPONSE",
-                AppStrings.get(
-                    R.string.skill_i18n_zip_corrupted,
-                    "ZIP 格式无效或内容已损坏",
+                AppStrings.get(R.string.skill_i18n_zip_corrupted, "Invalid or corrupted ZIP archive",
                 ),
                 failure,
             )
@@ -190,9 +186,7 @@ internal object GitHubGitTransport {
             if (size > maxCandidates) {
                 throw GitHubSkillSourceException(
                     "TOO_MANY_SKILL_CANDIDATES",
-                    AppStrings.get(
-                        R.string.skill_i18n_github_too_many_candidates,
-                        "候选 Skill 超过 %1\$d 个，请缩小仓库路径",
+                    AppStrings.get(R.string.skill_i18n_github_too_many_candidates, "More than %1\$d candidate Skills found; please narrow the repository path",
                         maxCandidates,
                     ),
                 )
@@ -202,17 +196,13 @@ internal object GitHubGitTransport {
 
     private fun invalidRefsResponse(): Nothing = throw GitHubSkillSourceException(
         "INVALID_GITHUB_RESPONSE",
-        AppStrings.get(
-            R.string.skill_i18n_github_invalid_commit_sha,
-            "GitHub 未返回有效 commit/tree SHA",
+        AppStrings.get(R.string.skill_i18n_github_invalid_commit_sha, "GitHub did not return a valid commit/tree SHA",
         ),
     )
 
     private fun notFound(): Nothing = throw GitHubSkillSourceException(
         "GITHUB_NOT_FOUND",
-        AppStrings.get(
-            R.string.skill_i18n_github_not_found,
-            "未找到公开 GitHub 仓库、ref 或路径",
+        AppStrings.get(R.string.skill_i18n_github_not_found, "Public GitHub repository, ref, or path was not found",
         ),
     )
 }

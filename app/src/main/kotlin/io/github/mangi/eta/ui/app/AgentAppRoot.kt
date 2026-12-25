@@ -809,6 +809,11 @@ fun AgentAppRoot(
                                     )
                                 }
                                 "notification_policy" -> context.startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
+                                "digital_assistant" -> {
+                                    if (!io.github.mangi.eta.agent.voice.AssistantRoleHelper.openSystemSettings(context)) {
+                                        openAppDetailsSettings(context)
+                                    }
+                                }
                                 "accessibility" -> {
                                     runCatching {
                                         context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))

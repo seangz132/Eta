@@ -35,7 +35,7 @@ class RoleplayConversationReducerTest {
         assertEquals(state.journal, edited.journal)
         assertEquals(state.messages.size, edited.messages.size)
         assertEquals("谢谢", (edited.messages.last() as UserMessageUi).content)
-        assertTrue(edited.history.any { it.role == "system" && it.content.contains("原请求") })
+        assertTrue(edited.history.any { it.role == "system" && it.content.contains("original request") })
         assertEquals("今天有会议", edited.history.first { it.role == "tool" }.content)
         assertEquals("修改日历", edited.history.first { it.messageId == "user-r1" }.content)
     }
@@ -99,7 +99,7 @@ class RoleplayConversationReducerTest {
         val legacy = state.copy(journal = listOf(summary) + state.journal)
         val edited = requireNotNull(RoleplayConversationReducer.edit(legacy, "user-r1", "新正文"))
         assertTrue(edited.history.contains(summary))
-        assertTrue(edited.history.any { it.content.contains("已缺失的历史") })
+        assertTrue(edited.history.any { it.content.contains("missing history") })
     }
 
     @Test fun interruptedPendingSupplementRemainsEditableAfterRecovery() {

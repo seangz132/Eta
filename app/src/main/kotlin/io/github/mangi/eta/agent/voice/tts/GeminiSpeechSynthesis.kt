@@ -74,9 +74,7 @@ internal class GeminiSpeechDecoder(onAudio: (ByteArray) -> Unit) {
                         delta.optInt("channels", 1) != 1
                     ) throw SpeechFailure(
                         SpeechErrorCode.PROTOCOL,
-                        AppStrings.get(
-                            R.string.voice_i18n_gemini_tts_unsupported_audio_format,
-                            "Gemini 返回了不支持的音频格式",
+                        AppStrings.get(R.string.voice_i18n_gemini_tts_unsupported_audio_format, "Gemini returned an unsupported audio format",
                         ),
                     )
                     val encoded = delta.optString("data")
@@ -87,9 +85,7 @@ internal class GeminiSpeechDecoder(onAudio: (ByteArray) -> Unit) {
                 if (message.getJSONObject("interaction").optString("status") != "completed") {
                     throw SpeechFailure(
                         SpeechErrorCode.SERVER,
-                        AppStrings.get(
-                            R.string.voice_i18n_gemini_tts_incomplete,
-                            "Gemini 未完成朗读，请缩短文本或调整朗读风格后重试",
+                        AppStrings.get(R.string.voice_i18n_gemini_tts_incomplete, "Gemini did not finish reading aloud. Shorten the text or adjust the style and try again.",
                         ),
                     )
                 }
@@ -106,23 +102,17 @@ internal class GeminiSpeechDecoder(onAudio: (ByteArray) -> Unit) {
 internal fun geminiFailure(error: JSONObject?): SpeechFailure = when (error?.optString("status")) {
     "UNAUTHENTICATED", "PERMISSION_DENIED" -> SpeechFailure(
         SpeechErrorCode.AUTHENTICATION,
-        AppStrings.get(
-            R.string.voice_i18n_gemini_tts_auth_failed,
-            "Gemini 认证失败，请检查 API Key、地区和模型权限",
+        AppStrings.get(R.string.voice_i18n_gemini_tts_auth_failed, "Gemini authentication failed. Check your API Key, region, and model permissions.",
         ),
     )
     "RESOURCE_EXHAUSTED" -> SpeechFailure(
         SpeechErrorCode.RATE_LIMITED,
-        AppStrings.get(
-            R.string.voice_i18n_gemini_tts_rate_limited,
-            "Gemini 额度不足或请求过于频繁，请稍后重试",
+        AppStrings.get(R.string.voice_i18n_gemini_tts_rate_limited, "Gemini quota exceeded or too many requests. Please try again later.",
         ),
     )
     else -> SpeechFailure(
         SpeechErrorCode.SERVER,
-        AppStrings.get(
-            R.string.voice_i18n_gemini_tts_failed,
-            "Gemini 语音合成失败，请检查模型权限和配置",
+        AppStrings.get(R.string.voice_i18n_gemini_tts_failed, "Gemini speech synthesis failed. Check model permissions and configuration.",
         ),
     )
 }

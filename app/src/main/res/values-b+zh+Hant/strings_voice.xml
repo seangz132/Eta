@@ -182,6 +182,18 @@
     <string name="voice_i18n_account_voices_unsupported">目前語音服務不支援線上取得帳號音色</string>
 
     <!-- 語音模型目錄、OpenAI 相容、豆包 3.0 音色與帳號音色 -->
+    <string name="speech_asr_android_native">Android · 系統英語辨識</string>
+    <string name="speech_tts_android_native">Android · 系統英語播報</string>
+    <string name="speech_asr_note_android_native">使用手機內建英語語音辨識，無需 API Key。系統辨識器支援時會顯示即時預覽，浮窗助理可在停頓後自動傳送。</string>
+    <string name="speech_tts_note_android_native">使用手機內建英語文字轉語音引擎，無需 API Key。</string>
+    <string name="speech_native_connection_note">Android 語音使用系統辨識器與揚聲器。若無法辨識，請安裝或啟用 Google 語音服務。</string>
+    <string name="speech_vocabulary_title">英語詞彙表</string>
+    <string name="speech_vocabulary_summary">內建應用名稱和駕駛指令會自動規範化。可按行新增額外詞條。</string>
+    <string name="speech_vocabulary_hint">自訂詞條（每行一個）</string>
+    <string name="voice_i18n_native_asr_unavailable">此裝置無法使用 Android 語音辨識。請啟用 Google 語音服務或改選其他供應商。</string>
+    <string name="voice_i18n_native_tts_unavailable">Android 文字轉語音不可用。請在系統設定中安裝英語語音。</string>
+    <string name="voice_i18n_native_asr_failed">Android 語音辨識失敗，請重試。</string>
+    <string name="voice_i18n_native_tts_failed">Android 文字轉語音失敗，請重試。</string>
     <string name="speech_asr_openai">OpenAI 相容 · 音訊轉寫</string>
     <string name="speech_tts_openai">OpenAI 相容</string>
     <string name="speech_asr_model">辨識模型</string>

@@ -135,7 +135,7 @@ class AgentModelClientLoopTest {
                 },
                 { request, _ ->
                     record(request)
-                    assertTrue(request.messages.toString().contains("Root 授权已确认"))
+                    assertTrue(request.messages.toString().contains("Root granted"))
                     assertTrue(request.tools.any { it.name == "note" })
                     assertTrue(toolEnum(request.tools, "device_control", "action").contains("setting"))
                     assistant(finishReason = "tool_calls", toolCalls = listOf(toolCall("root-command", "terminal", """{"command":"id -u","identity":"root"}""")))
@@ -253,8 +253,8 @@ class AgentModelClientLoopTest {
                             assertEquals(browser && !effectiveHosted, "web_search" in names)
                             assertEquals(browser, "fetch_url" in names)
                             assertEquals(browser, "browser_use" in names)
-                            assertEquals(effectiveHosted, request.messages.toString().contains("Provider 托管的 web_search"))
-                            assertEquals(browser && !effectiveHosted, request.messages.toString().contains("使用本地 web_search"))
+                            assertEquals(effectiveHosted, request.messages.toString().contains("hosted"))
+                            assertEquals(browser && !effectiveHosted, request.messages.toString().contains("local web_search"))
                             if (effectiveHosted) {
                                 val outgoing = ResponsesRequestBuilder.build(config, request.messages, request.tools).getJSONArray("tools")
                                 assertEquals(1, (0 until outgoing.length()).count { outgoing.getJSONObject(it).optString("type") == "web_search" })
@@ -307,13 +307,13 @@ class AgentModelClientLoopTest {
                 { request, _ ->
                     assertTrue(request.tools.any { it.name == "note" })
                     assertTrue(toolEnum(request.tools, "device_control", "action").contains("setting"))
-                    assertTrue(request.messages.toString().contains("相关应用私有文件与数据库"))
+                    assertTrue(request.messages.toString().contains("app-private files and databases"))
                     assistant(finishReason = "tool_calls", toolCalls = listOf(toolCall("first", "get_current_context", "{}")))
                 },
                 { request, _ ->
                     assertFalse(request.tools.any { it.name == "note" })
                     assertFalse(toolEnum(request.tools, "device_control", "action").contains("setting"))
-                    assertFalse(request.messages.toString().contains("相关应用私有文件与数据库"))
+                    assertFalse(request.messages.toString().contains("app-private files and databases"))
                     assertTrue(request.messages.toString().contains("identity=user"))
                     assistant(finishReason = "tool_calls", toolCalls = listOf(toolCall("stale", "note", """{"action":"create","content":"x"}""")))
                 },
@@ -360,13 +360,13 @@ class AgentModelClientLoopTest {
                 { request, _ ->
                     assertTrue(request.tools.any { it.name == "note" })
                     assertTrue(toolEnum(request.tools, "device_control", "action").contains("setting"))
-                    assertTrue(request.messages.toString().contains("相关应用私有文件与数据库"))
+                    assertTrue(request.messages.toString().contains("app-private files and databases"))
                     firstAssistant
                 },
                 { request, _ ->
                     assertTrue(request.tools.any { it.name == "note" })
                     assertTrue(toolEnum(request.tools, "device_control", "action").contains("setting"))
-                    assertTrue(request.messages.toString().contains("相关应用私有文件与数据库"))
+                    assertTrue(request.messages.toString().contains("app-private files and databases"))
                     assistant(content = "完成", finishReason = "stop")
                 },
             ),

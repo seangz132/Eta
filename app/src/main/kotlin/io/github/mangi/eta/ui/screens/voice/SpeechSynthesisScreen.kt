@@ -57,7 +57,7 @@ internal fun SpeechSynthesisScreen(onBack: () -> Unit) {
                         TtsProvider.entries.getOrNull(index)?.let { store.edit(settings.copy(tts = it)) }
                     },
                 )
-                if (settings.tts != TtsProvider.NONE) {
+                if (settings.tts != TtsProvider.NONE && settings.tts != TtsProvider.ANDROID_NATIVE) {
                     SpeechTtsModelRow(store)
                 }
             }

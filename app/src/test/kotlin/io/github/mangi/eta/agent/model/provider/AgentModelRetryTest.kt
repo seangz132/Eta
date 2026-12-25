@@ -30,7 +30,7 @@ class AgentModelRetryTest {
             listOf(2_000L, 4_000L, 8_000L, 16_000L, 30_000L, 30_000L, 30_000L, 30_000L),
             delays,
         )
-        assertTrue(failure.message.orEmpty().contains("已重试 8 次"))
+        assertTrue(failure.message.orEmpty().contains("8 retries"))
         delays.clear()
         calls = 0
         val result = complete(retry, provider { _, _ ->

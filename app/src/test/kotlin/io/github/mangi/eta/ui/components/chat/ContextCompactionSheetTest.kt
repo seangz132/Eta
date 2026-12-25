@@ -37,6 +37,7 @@ class ContextCompactionSheetTest {
         assertEquals(8, entry!!.coveredUserTurns)
         assertTrue(entry.summaryText.startsWith("### 当前目标"))
         assertFalse(entry.summaryText.contains("[Eta 上下文摘要"))
+        assertFalse(entry.summaryText.contains("[Eta context summary"))
         assertNull(index.resolve("fold-1"))
     }
 

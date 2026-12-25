@@ -182,6 +182,18 @@
     <string name="voice_i18n_account_voices_unsupported">当前语音服务不支持在线拉取账号音色</string>
 
     <!-- 语音模型目录、OpenAI 兼容、豆包 3.0 音色与账号音色 -->
+    <string name="speech_asr_android_native">Android · 系统英语识别</string>
+    <string name="speech_tts_android_native">Android · 系统英语播报</string>
+    <string name="speech_asr_note_android_native">使用手机内置英语语音识别，无需 API Key。系统识别器支持时会显示实时预览，浮窗助手可在停顿后自动发送。</string>
+    <string name="speech_tts_note_android_native">使用手机内置英语文字转语音引擎，无需 API Key。</string>
+    <string name="speech_native_connection_note">Android 语音使用系统识别器和扬声器。若无法识别，请安装或启用 Google 语音服务。</string>
+    <string name="speech_vocabulary_title">英语词汇表</string>
+    <string name="speech_vocabulary_summary">内置应用名和驾驶指令会自动规范化。可按行添加额外词条。</string>
+    <string name="speech_vocabulary_hint">自定义词条（每行一个）</string>
+    <string name="voice_i18n_native_asr_unavailable">此设备无法使用 Android 语音识别。请启用 Google 语音服务或改选其他提供商。</string>
+    <string name="voice_i18n_native_tts_unavailable">Android 文字转语音不可用。请在系统设置中安装英语语音。</string>
+    <string name="voice_i18n_native_asr_failed">Android 语音识别失败，请重试。</string>
+    <string name="voice_i18n_native_tts_failed">Android 文字转语音失败，请重试。</string>
     <string name="speech_asr_openai">OpenAI 兼容 · 音频转写</string>
     <string name="speech_tts_openai">OpenAI 兼容</string>
     <string name="speech_asr_model">识别模型</string>

@@ -578,7 +578,7 @@ class OpenAiResponsesProviderTest {
                     AgentRunController(),
                 )
             }.exceptionOrNull()
-            assertTrue(thrown?.message.orEmpty().contains("缺少合法终止事件"))
+            assertTrue(thrown?.message.orEmpty().contains("missing a valid terminal event"))
         }
     }
 

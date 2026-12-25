@@ -145,7 +145,7 @@ internal object ProviderReasoning {
             return
         }
         require(effort != ReasoningEffort.MINIMAL) {
-            "Anthropic 不支持 Minimal thinking effort"
+            "Anthropic does not support Minimal thinking effort"
         }
         val compat = ProtocolCompat.anthropic(config)
         val thinking = when (compat.thinkingMode) {
@@ -255,16 +255,16 @@ internal object ProviderReasoning {
     }
 
     private fun unsupportedEffort(dialectLabel: String, effort: ReasoningEffort): Nothing =
-        throw IllegalArgumentException("$dialectLabel 不支持 ${effort.displayName} thinking effort")
+        throw IllegalArgumentException("$dialectLabel does not support ${effort.displayName} thinking effort")
 
     private fun validatedEffort(config: AgentModelClient.ModelConfig): ReasoningEffort {
         val effort = config.effectiveReasoningEffort
         val capabilities = config.reasoningCapabilities ?: return effort
         require(effort in capabilities.selectableEfforts) {
-            "当前模型不支持 ${effort.displayName} thinking effort"
+            "The current model does not support ${effort.displayName} thinking effort"
         }
         require(!capabilities.mandatory || effort != ReasoningEffort.OFF) {
-            "当前模型强制启用思考，不能选择 Off"
+            "The current model requires thinking, so Off cannot be selected"
         }
         return effort
     }

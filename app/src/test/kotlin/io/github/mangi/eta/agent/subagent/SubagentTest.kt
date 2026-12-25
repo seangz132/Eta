@@ -569,7 +569,7 @@ class SubagentTest {
                     maxStepsRequests += request
                     val isWrapUpTurn = (request.messages.lastOrNull() as? AgentMessage.User)
                         ?.plainText()
-                        ?.contains("下一轮严禁再调用任何工具") == true
+                        ?.contains("Do not call any tools on the next turn") == true
                     return if (!isWrapUpTurn) {
                         ProviderResponse(
                             assistantMessage = AgentMessage.assistant(
@@ -652,7 +652,7 @@ class SubagentTest {
                 ): ProviderResponse {
                     val isWrapUpTurn = (request.messages.lastOrNull() as? AgentMessage.User)
                         ?.plainText()
-                        ?.contains("下一轮严禁再调用任何工具") == true
+                        ?.contains("Do not call any tools on the next turn") == true
                     return if (!isWrapUpTurn) {
                         ProviderResponse(
                             assistantMessage = AgentMessage.assistant(
@@ -1135,7 +1135,7 @@ class SubagentTest {
         val bounded = SubagentSessionStore.boundHistoryWithNotice(messages)
         assertTrue(bounded.size <= 97)
         assertEquals("user", bounded.first().role)
-        assertTrue(bounded.first().content.contains("历史裁剪提示"))
+        assertTrue(bounded.first().content.contains("history trim notice"))
         assertEquals("a-60", bounded.last().content)
     }
 

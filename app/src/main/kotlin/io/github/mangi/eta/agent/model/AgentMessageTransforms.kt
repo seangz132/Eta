@@ -13,8 +13,8 @@ import java.security.MessageDigest
  * 4. 拆分报错工具结果中的附加图片，兼容拒绝在 `is_error=true` 的 `tool_result` 中嵌入图片的端点。
  */
 internal object AgentMessageTransforms {
-    private const val NON_VISION_USER_IMAGE_PLACEHOLDER = "[模型不支持图片输入，图片已省略]"
-    private const val NON_VISION_TOOL_IMAGE_PLACEHOLDER = "[模型不支持图片输入，工具图片已省略]"
+    private const val NON_VISION_USER_IMAGE_PLACEHOLDER = "[The model does not support image input; the image was omitted]"
+    private const val NON_VISION_TOOL_IMAGE_PLACEHOLDER = "[The model does not support image input; the tool image was omitted]"
     const val ERROR_TOOL_IMAGE_PLACEHOLDER = "(image attached after the tool results)"
 
     private val ANTHROPIC_TOOL_ID_REGEX = Regex("^[a-zA-Z0-9_-]{1,64}$")

@@ -102,7 +102,7 @@ internal class McpExternalSession(
     private fun beforeToolExecution(toolName: String): ToolExecutionDecision {
         // 确认通知在 SystemUI 中无法保护；等待确认期间冻结屏幕工具，防止外部 Agent 自己下拉通知点"允许"
         if (AgentToolRequirements.requiresGuiControl(toolName) && McpServerConfirmation.hasPending()) {
-            return ToolExecutionDecision.Reject("CONFIRMATION_PENDING", "手机主人正在确认一项敏感调用，确认结束前屏幕工具暂不可用；稍后重试")
+            return ToolExecutionDecision.Reject("CONFIRMATION_PENDING", "The phone owner is confirming a sensitive call. Screen tools stay unavailable until that finishes. Retry later.")
         }
         if (!AgentToolRequirements.requiresAccessibility(toolName)) return ToolExecutionDecision.Allow
         val accessibility = AgentAccessibilityKeeper.ensureEnabledForGuiOperation(appContext)

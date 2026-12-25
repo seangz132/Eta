@@ -15,7 +15,7 @@ internal object FileToolDispatcher {
     fun executeDetailed(backend: FileToolBackend, name: String, args: JSONObject): FileToolExecutionResult {
         val operations = AgentFileOperations(backend)
         val path = if (args.has("path")) args.requiredText("path") else ""
-        if ("://" in path) throw FileToolException("UNSUPPORTED_FILE_REFERENCE", "请使用已授权的文件系统路径；文档 URI 需先导入，导入路径对应副本")
+        if ("://" in path) throw FileToolException("UNSUPPORTED_FILE_REFERENCE", "Use an authorized filesystem path. Document URIs must be imported first; the import path is a copy.")
         val revision = args.optString("expected_revision").takeIf(String::isNotBlank)
         return when (name) {
             "stat_file" -> {
@@ -78,7 +78,7 @@ internal object FileToolDispatcher {
                     activityPayload = runCatching { FileActivityPayload.fromGrepResult(JSONObject(raw), query, glob) }.getOrNull(),
                 )
             }
-            else -> throw FileToolException("UNKNOWN_TOOL", "未知文件工具")
+            else -> throw FileToolException("UNKNOWN_TOOL", "Unknown file tool")
         }
     }
 }

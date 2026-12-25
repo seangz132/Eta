@@ -27,7 +27,7 @@ internal fun openAiCompatibleAsrRequest(
     if (wav.size > MAX_OPENAI_ASR_BYTES) {
         throw SpeechFailure(
             SpeechErrorCode.AUDIO,
-            AppStrings.get(R.string.voice_i18n_openai_asr_size_limit, "录音超过语音识别接口 25 MiB 限制"),
+            AppStrings.get(R.string.voice_i18n_openai_asr_size_limit, "Recording exceeds the 25 MiB recognition limit"),
         )
     }
     val bodyBuilder = MultipartBody.Builder()
@@ -53,13 +53,13 @@ internal fun openAiCompatibleAsrTranscript(response: JSONObject): String {
     if (!response.isNull("error")) {
         throw SpeechFailure(
             SpeechErrorCode.SERVER,
-            AppStrings.get(R.string.voice_i18n_openai_asr_failed, "语音识别失败，请检查模型权限和配置"),
+            AppStrings.get(R.string.voice_i18n_openai_asr_failed, "Speech recognition failed. Check model permissions and configuration."),
         )
     }
     val text = response.opt("text") as? String
         ?: throw SpeechFailure(
             SpeechErrorCode.PROTOCOL,
-            AppStrings.get(R.string.voice_i18n_openai_asr_invalid_result, "语音识别服务未返回有效文本"),
+            AppStrings.get(R.string.voice_i18n_openai_asr_invalid_result, "Speech recognition service did not return valid text"),
         )
     return text.trim()
 }

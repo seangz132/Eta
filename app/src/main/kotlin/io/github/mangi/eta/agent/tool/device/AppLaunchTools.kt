@@ -32,7 +32,7 @@ internal class AppLaunchTools(
     fun searchApps(args: JSONObject): String {
         val query = args.optString("query").trim()
         if (query.isBlank()) {
-            return errorResult("INVALID_ARGUMENT", "query 不能为空")
+            return errorResult("INVALID_ARGUMENT", "query cannot be empty")
         }
         val includeSystem = args.optBoolean("include_system", false)
         val limit = args.optInt("limit", 10).coerceIn(1, 20)
@@ -50,13 +50,13 @@ internal class AppLaunchTools(
         val appName = args.optString("app_name").trim().ifBlank { null }
         val requestedDisplay = CanvasRoutingPolicy.RequestedDisplay.parse(
             args.optString("display", "auto"),
-        ) ?: return errorResult("INVALID_ARGUMENT", "display 仅支持 auto、virtual 或 main")
+        ) ?: return errorResult("INVALID_ARGUMENT", "display only supports auto, virtual, or main")
 
         val app = if (packageName != null) {
             findAppByPackage(packageName) ?: AppInfo(packageName = packageName, appName = appName ?: packageName)
         } else {
             if (appName == null) {
-                return errorResult("INVALID_ARGUMENT", "package_name 和 app_name 至少提供一个")
+                return errorResult("INVALID_ARGUMENT", "Provide at least one of package_name and app_name")
             }
             val matches = findAppsByName(appName, includeSystem = false)
             val exactMatches = matches.filter { it.appName.equals(appName, ignoreCase = true) }
@@ -65,12 +65,12 @@ internal class AppLaunchTools(
                 matches.size == 1 -> matches.single()
                 matches.isEmpty() -> return errorResult(
                     code = "APP_NOT_FOUND",
-                    message = "未找到应用：$appName",
+                    message = "App not found: $appName",
                 )
                 else -> return JSONObject()
                     .put("ok", false)
                     .put("code", "AMBIGUOUS_APP")
-                    .put("message", "匹配到多个应用，请指定 package_name")
+                    .put("message", "Multiple apps matched; specify package_name")
                     .put("candidates", matches.take(10).toJsonArray())
                     .toString()
             }
@@ -80,7 +80,7 @@ internal class AppLaunchTools(
         val launchIntent = context.packageManager.getLaunchIntentForPackage(app.packageName)
             ?: return errorResult(
                 code = "APP_NOT_LAUNCHABLE",
-                message = "应用不可启动或未安装：${app.packageName}",
+                message = "App cannot be launched or is not installed: ${app.packageName}",
             )
         launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
 
@@ -167,7 +167,7 @@ internal class AppLaunchTools(
             .put("window_observation", verification.toJson())
             .apply {
                 if (!verification.confirmed) {
-                    put("note", "启动请求已提交，但尚未确认目标窗口；请先观察当前画布，不要直接重放启动或点击")
+                    put("note", "Launch request submitted, but the target window is not confirmed; observe the current canvas first and do not replay launch or tap")
                 }
             }
             .toString()
@@ -194,7 +194,7 @@ internal class AppLaunchTools(
             .apply {
                 if (!ok) {
                     put("code", "PRESENT_FAILED")
-                    put("message", "未能将后台虚拟屏中的应用移交到物理主屏")
+                    put("message", "Could not move the app from the background virtual display to the physical main display")
                 }
                 if (vdSnapshot.appName.isNotBlank()) put("app_name", vdSnapshot.appName)
                 if (vdSnapshot.packageName.isNotBlank()) put("package_name", vdSnapshot.packageName)
@@ -206,17 +206,17 @@ internal class AppLaunchTools(
     fun openUri(args: JSONObject): String {
         val uriText = args.optString("uri").trim()
         if (uriText.isBlank()) {
-            return errorResult("INVALID_ARGUMENT", "uri 不能为空")
+            return errorResult("INVALID_ARGUMENT", "uri cannot be empty")
         }
         val uri = Uri.parse(uriText)
         if (uri.scheme.isNullOrBlank()) {
-            return errorResult("INVALID_ARGUMENT", "uri 缺少 scheme")
+            return errorResult("INVALID_ARGUMENT", "uri is missing a scheme")
         }
         val context = requireContext()
         val intent = Intent(Intent.ACTION_VIEW, uri)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         val resolvedActivity = context.packageManager.resolveActivity(intent, 0)
-            ?: return errorResult("NO_ACTIVITY", "没有应用可以处理该 URI")
+            ?: return errorResult("NO_ACTIVITY", "No app can handle this URI")
         if (virtualDisplayEnabled() && !rootAvailable()) {
             RootAccess.awaitOrRetryIfPreviouslyGranted(context)
         }

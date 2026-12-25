@@ -126,9 +126,7 @@ internal object ScheduledTaskScheduleCalculator {
         defaultZone: ZoneId = ZoneId.systemDefault(),
     ): String? {
         if (schedule.timezoneId.isNotBlank() && runCatching { ZoneId.of(schedule.timezoneId.trim()) }.isFailure) {
-            return AppStrings.get(
-                R.string.scheduled_error_invalid_timezone,
-                "时区标识无效：%1\$s",
+            return AppStrings.get(R.string.scheduled_error_invalid_timezone, "Invalid timezone ID: %1\$s",
                 schedule.timezoneId,
             )
         }
@@ -136,13 +134,9 @@ internal object ScheduledTaskScheduleCalculator {
             ScheduledTaskTriggerKind.ONCE -> {
                 val target = schedule.triggerAtEpochMs
                 when {
-                    target == null -> AppStrings.get(
-                        R.string.scheduled_error_once_time_required,
-                        "请设置一次性任务的触发时间",
+                    target == null -> AppStrings.get(R.string.scheduled_error_once_time_required, "Please set a trigger time for the one-time task",
                     )
-                    target <= nowMs -> AppStrings.get(
-                        R.string.scheduled_error_once_time_in_past,
-                        "一次性任务的触发时间必须晚于当前时间",
+                    target <= nowMs -> AppStrings.get(R.string.scheduled_error_once_time_in_past, "One-time trigger time must be in the future",
                     )
                     else -> null
                 }
@@ -150,23 +144,21 @@ internal object ScheduledTaskScheduleCalculator {
             ScheduledTaskTriggerKind.DAILY,
             ScheduledTaskTriggerKind.WEEKDAYS -> {
                 if (schedule.hour !in 0..23 || schedule.minute !in 0..59) {
-                    AppStrings.get(R.string.scheduled_error_time_out_of_range, "时间超出有效范围")
+                    AppStrings.get(R.string.scheduled_error_time_out_of_range, "Time is out of valid range")
                 } else null
             }
             ScheduledTaskTriggerKind.WEEKLY -> {
                 when {
                     schedule.hour !in 0..23 || schedule.minute !in 0..59 ->
-                        AppStrings.get(R.string.scheduled_error_time_out_of_range, "时间超出有效范围")
+                        AppStrings.get(R.string.scheduled_error_time_out_of_range, "Time is out of valid range")
                     schedule.daysOfWeek.none { it in 1..7 } ->
-                        AppStrings.get(R.string.scheduled_error_weekly_days_required, "请至少选择一个重复星期")
+                        AppStrings.get(R.string.scheduled_error_weekly_days_required, "Please select at least one day of the week")
                     else -> null
                 }
             }
             ScheduledTaskTriggerKind.INTERVAL -> {
                 if (schedule.intervalMinutes !in MIN_INTERVAL_MINUTES..MAX_INTERVAL_MINUTES) {
-                    AppStrings.get(
-                        R.string.scheduled_error_interval_out_of_range,
-                        "固定间隔需在 %1\$d 分钟到 7 天之间",
+                    AppStrings.get(R.string.scheduled_error_interval_out_of_range, "Fixed interval must be between %1\$d minutes and 7 days",
                         MIN_INTERVAL_MINUTES,
                     )
                 } else null
@@ -174,14 +166,10 @@ internal object ScheduledTaskScheduleCalculator {
             ScheduledTaskTriggerKind.CRON -> {
                 val parsed = parseCron(schedule.cronExpression)
                 when {
-                    parsed == null -> AppStrings.get(
-                        R.string.scheduled_error_cron_invalid,
-                        "Cron 表达式无效，需为 5 段格式（分 时 日 月 周），例如 0 9 * * 1-5",
+                    parsed == null -> AppStrings.get(R.string.scheduled_error_cron_invalid, "Invalid Cron expression. Use 5 fields (min hr dom mon dow), e.g. 0 9 * * 1-5",
                     )
                     findNextCronOccurrence(parsed, nowMs, resolveZone(schedule, defaultZone)) == null ->
-                        AppStrings.get(
-                            R.string.scheduled_error_cron_no_future_run,
-                            "该 Cron 表达式在未来 4 年内没有可触发的时间",
+                        AppStrings.get(R.string.scheduled_error_cron_no_future_run, "This Cron expression has no matching run time within the next 4 years",
                         )
                     else -> null
                 }
@@ -201,7 +189,7 @@ internal object ScheduledTaskScheduleCalculator {
             isInQuietHours(nowMs, task.quietHours, zone)
         ) {
             return MisfireDecision.Skip(
-                AppStrings.get(R.string.scheduled_skip_quiet_hours, "当前处于免打扰时段，已跳过本次执行"),
+                AppStrings.get(R.string.scheduled_skip_quiet_hours, "Skipped during quiet hours"),
             )
         }
         val delayMs = (nowMs - scheduledForAt).coerceAtLeast(0L)
@@ -209,7 +197,7 @@ internal object ScheduledTaskScheduleCalculator {
         if (delayMs <= 2 * 60_000L) return MisfireDecision.RunNow
         return when (task.misfirePolicy) {
             ScheduledTaskMisfirePolicy.SKIP -> MisfireDecision.Skip(
-                AppStrings.get(R.string.scheduled_skip_misfire_policy, "已错过预定触发时间，按策略跳过"),
+                AppStrings.get(R.string.scheduled_skip_misfire_policy, "Missed scheduled time; skipped per policy"),
             )
             ScheduledTaskMisfirePolicy.RUN_ONCE_WITHIN_WINDOW -> {
                 val windowMs = task.misfireWindowMinutes.coerceIn(5, 24 * 60) * 60_000L
@@ -217,9 +205,7 @@ internal object ScheduledTaskScheduleCalculator {
                     MisfireDecision.RunCatchUp
                 } else {
                     MisfireDecision.Skip(
-                        AppStrings.get(
-                            R.string.scheduled_skip_misfire_window_expired,
-                            "错过触发时间超过补跑窗口，已跳过",
+                        AppStrings.get(R.string.scheduled_skip_misfire_window_expired, "Missed scheduled time past the catch-up window; skipped",
                         ),
                     )
                 }
@@ -277,7 +263,7 @@ internal object ScheduledTaskScheduleCalculator {
             ScheduledTaskTriggerKind.ONCE -> {
                 val target = schedule.triggerAtEpochMs
                 if (target == null) {
-                    AppStrings.get(R.string.scheduled_schedule_once_unset, "一次性任务")
+                    AppStrings.get(R.string.scheduled_schedule_once_unset, "One-time task")
                 } else {
                     val zone = resolveZone(schedule, defaultZone)
                     val zdt = Instant.ofEpochMilli(target).atZone(zone)
@@ -285,27 +271,27 @@ internal object ScheduledTaskScheduleCalculator {
                 }
             }
             ScheduledTaskTriggerKind.DAILY ->
-                AppStrings.get(R.string.scheduled_schedule_daily, "每天 %1\$s", timeText)
+                AppStrings.get(R.string.scheduled_schedule_daily, "Daily at %1\$s", timeText)
             ScheduledTaskTriggerKind.WEEKDAYS ->
-                AppStrings.get(R.string.scheduled_schedule_weekdays, "工作日 %1\$s", timeText)
+                AppStrings.get(R.string.scheduled_schedule_weekdays, "Weekdays at %1\$s", timeText)
             ScheduledTaskTriggerKind.WEEKLY -> {
                 val days = schedule.daysOfWeek.filter { it in 1..7 }.sorted()
                 when {
-                    days.size == 7 -> AppStrings.get(R.string.scheduled_schedule_daily, "每天 %1\$s", timeText)
-                    days == listOf(1, 2, 3, 4, 5) -> AppStrings.get(R.string.scheduled_schedule_weekdays, "工作日 %1\$s", timeText)
-                    days == listOf(6, 7) -> AppStrings.get(R.string.scheduled_schedule_weekends, "周末 %1\$s", timeText)
-                    days.isEmpty() -> AppStrings.get(R.string.scheduled_schedule_weekly_generic, "每周 %1\$s", timeText)
+                    days.size == 7 -> AppStrings.get(R.string.scheduled_schedule_daily, "Daily at %1\$s", timeText)
+                    days == listOf(1, 2, 3, 4, 5) -> AppStrings.get(R.string.scheduled_schedule_weekdays, "Weekdays at %1\$s", timeText)
+                    days == listOf(6, 7) -> AppStrings.get(R.string.scheduled_schedule_weekends, "Weekends at %1\$s", timeText)
+                    days.isEmpty() -> AppStrings.get(R.string.scheduled_schedule_weekly_generic, "Weekly at %1\$s", timeText)
                     else -> {
-                        val separator = AppStrings.get(R.string.scheduled_day_list_separator, "、")
+                        val separator = AppStrings.get(R.string.scheduled_day_list_separator, ", ")
                         val dayList = days.joinToString(separator, transform = ::shortDayName)
-                        AppStrings.get(R.string.scheduled_schedule_weekly_days, "每%1\$s %2\$s", dayList, timeText)
+                        AppStrings.get(R.string.scheduled_schedule_weekly_days, "Every %1\$s at %2\$s", dayList, timeText)
                     }
                 }
             }
             ScheduledTaskTriggerKind.INTERVAL -> formatInterval(schedule.intervalMinutes)
             ScheduledTaskTriggerKind.CRON -> {
                 val expr = schedule.cronExpression.trim().ifBlank {
-                    AppStrings.get(R.string.scheduled_cron_unset, "未配置")
+                    AppStrings.get(R.string.scheduled_cron_unset, "Not configured")
                 }
                 AppStrings.get(R.string.scheduled_schedule_cron, "Cron · %1\$s", expr)
             }
@@ -319,11 +305,11 @@ internal object ScheduledTaskScheduleCalculator {
         defaultZone: ZoneId = ZoneId.systemDefault(),
     ): String {
         if (nextRunAt == null) {
-            return AppStrings.get(R.string.scheduled_next_run_unscheduled, "未排期")
+            return AppStrings.get(R.string.scheduled_next_run_unscheduled, "Not scheduled")
         }
         val diffMs = nextRunAt - nowMs
         if (diffMs <= 60_000L) {
-            return AppStrings.get(R.string.scheduled_next_run_soon, "即将运行")
+            return AppStrings.get(R.string.scheduled_next_run_soon, "Starting soon")
         }
         val nowZdt = Instant.ofEpochMilli(nowMs).atZone(defaultZone)
         val targetZdt = Instant.ofEpochMilli(nextRunAt).atZone(defaultZone)
@@ -336,17 +322,16 @@ internal object ScheduledTaskScheduleCalculator {
                     AppStrings.quantity(
                         R.plurals.scheduled_next_run_in_minutes,
                         minutes.toInt(),
-                        "%1\$d 分钟后（%2\$s）",
-                        "%1\$d 分钟后（%2\$s）",
+                        "In %1\$d min (%2\$s)", "In %1\$d mins (%2\$s)",
                         minutes,
                         hhmm,
                     )
                 } else {
-                    AppStrings.get(R.string.scheduled_next_run_today, "今天 %1\$s", hhmm)
+                    AppStrings.get(R.string.scheduled_next_run_today, "Today %1\$s", hhmm)
                 }
             }
-            1L -> AppStrings.get(R.string.scheduled_next_run_tomorrow, "明天 %1\$s", hhmm)
-            2L -> AppStrings.get(R.string.scheduled_next_run_day_after_tomorrow, "后天 %1\$s", hhmm)
+            1L -> AppStrings.get(R.string.scheduled_next_run_tomorrow, "Tomorrow %1\$s", hhmm)
+            2L -> AppStrings.get(R.string.scheduled_next_run_day_after_tomorrow, "In 2 days, %1\$s", hhmm)
             else -> formatMonthDayTime(targetZdt)
         }
     }
@@ -362,8 +347,7 @@ internal object ScheduledTaskScheduleCalculator {
                 AppStrings.quantity(
                     R.plurals.scheduled_interval_days,
                     days,
-                    "每 %1\$d 天",
-                    "每 %1\$d 天",
+                    "Every %1\$d day", "Every %1\$d days",
                     days,
                 )
             }
@@ -372,42 +356,36 @@ internal object ScheduledTaskScheduleCalculator {
                 AppStrings.quantity(
                     R.plurals.scheduled_interval_hours,
                     hours,
-                    "每 %1\$d 小时",
-                    "每 %1\$d 小时",
+                    "Every %1\$d hour", "Every %1\$d hours",
                     hours,
                 )
             }
-            clamped > 60 -> AppStrings.get(
-                R.string.scheduled_interval_hours_minutes,
-                "每 %1\$d 小时 %2\$d 分钟",
+            clamped > 60 -> AppStrings.get(R.string.scheduled_interval_hours_minutes, "Every %1\$dh %2\$dm",
                 clamped / 60,
                 clamped % 60,
             )
             else -> AppStrings.quantity(
                 R.plurals.scheduled_interval_minutes,
                 clamped,
-                "每 %1\$d 分钟",
-                "每 %1\$d 分钟",
+                "Every %1\$d min", "Every %1\$d mins",
                 clamped,
             )
         }
     }
 
     private fun shortDayName(isoDay: Int): String = when (isoDay) {
-        1 -> AppStrings.get(R.string.scheduled_weekday_short_mon, "周一")
-        2 -> AppStrings.get(R.string.scheduled_weekday_short_tue, "周二")
-        3 -> AppStrings.get(R.string.scheduled_weekday_short_wed, "周三")
-        4 -> AppStrings.get(R.string.scheduled_weekday_short_thu, "周四")
-        5 -> AppStrings.get(R.string.scheduled_weekday_short_fri, "周五")
-        6 -> AppStrings.get(R.string.scheduled_weekday_short_sat, "周六")
-        7 -> AppStrings.get(R.string.scheduled_weekday_short_sun, "周日")
+        1 -> AppStrings.get(R.string.scheduled_weekday_short_mon, "Mon")
+        2 -> AppStrings.get(R.string.scheduled_weekday_short_tue, "Tue")
+        3 -> AppStrings.get(R.string.scheduled_weekday_short_wed, "Wed")
+        4 -> AppStrings.get(R.string.scheduled_weekday_short_thu, "Thu")
+        5 -> AppStrings.get(R.string.scheduled_weekday_short_fri, "Fri")
+        6 -> AppStrings.get(R.string.scheduled_weekday_short_sat, "Sat")
+        7 -> AppStrings.get(R.string.scheduled_weekday_short_sun, "Sun")
         else -> ""
     }
 
     private fun formatMonthDayTime(zdt: ZonedDateTime): String =
-        AppStrings.get(
-            R.string.scheduled_date_time_short,
-            "%1\$d月%2\$d日 %3\$s",
+        AppStrings.get(R.string.scheduled_date_time_short, "%1\$d/%2\$d %3\$s",
             zdt.monthValue,
             zdt.dayOfMonth,
             zdt.format(HH_MM_FORMATTER),

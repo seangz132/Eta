@@ -15,23 +15,23 @@ internal object CharacterWorldbookSupport {
     fun reasons(entry: JsonObject): List<String> = buildList {
         val extensions = entry["extensions"] as? JsonObject ?: JsonObject(emptyMap())
         val useRegex = (entry["use_regex"] as? JsonPrimitive)?.booleanOrNull != false
-        if (useRegex && (entry.strings("keys") + entry.strings("secondary_keys")).any(::regexKey)) add("正则关键字")
-        if (entry.text("content").lineSequence().any { it.trimStart().startsWith("@@") }) add("世界书装饰器")
+        if (useRegex && (entry.strings("keys") + entry.strings("secondary_keys")).any(::regexKey)) add("regex keywords")
+        if (entry.text("content").lineSequence().any { it.trimStart().startsWith("@@") }) add("world book decorators")
         val position = (extensions["position"] as? JsonPrimitive)?.intOrNull
-        if (extensions["position"].let { it != null && it != JsonNull } && (position == null || position !in 0..1)) add("特殊插入位置")
-        if (entry.text("position").let { it.isNotEmpty() && it !in setOf("before_char", "after_char") }) add("特殊插入位置")
-        if (extensions.nonzero("selectiveLogic")) add("高级次级匹配")
+        if (extensions["position"].let { it != null && it != JsonNull } && (position == null || position !in 0..1)) add("special insertion position")
+        if (entry.text("position").let { it.isNotEmpty() && it !in setOf("before_char", "after_char") }) add("special insertion position")
+        if (extensions.nonzero("selectiveLogic")) add("advanced secondary matching")
         val probabilityEnabled = (extensions["useProbability"] as? JsonPrimitive)?.booleanOrNull != false
         val probability = (extensions["probability"] as? JsonPrimitive)?.doubleOrNull
-        if (probabilityEnabled && probability != null && probability != 100.0) add("概率触发")
-        if (extensions.nonzero("group")) add("条目分组")
-        if (listOf("sticky", "cooldown", "delay", "delay_until_recursion").any { extensions.nonzero(it) }) add("时序触发")
+        if (probabilityEnabled && probability != null && probability != 100.0) add("probability trigger")
+        if (extensions.nonzero("group")) add("entry grouping")
+        if (listOf("sticky", "cooldown", "delay", "delay_until_recursion").any { extensions.nonzero(it) }) add("timed trigger")
         if (listOf("exclude_recursion", "prevent_recursion", "ignore_budget", "match_whole_words", "vectorized",
                 "match_persona_description", "match_character_description", "match_character_personality",
                 "match_character_depth_prompt", "match_scenario", "match_creator_notes")
-            .any { (extensions[it] as? JsonPrimitive)?.booleanOrNull == true }) add("扩展匹配条件")
-        if ((extensions["triggers"] as? JsonArray)?.isNotEmpty() == true) add("指定生成类型")
-        if (extensions.text("automation_id").isNotBlank()) add("脚本自动化")
+            .any { (extensions[it] as? JsonPrimitive)?.booleanOrNull == true }) add("extended match conditions")
+        if ((extensions["triggers"] as? JsonArray)?.isNotEmpty() == true) add("specified generation types")
+        if (extensions.text("automation_id").isNotBlank()) add("script automation")
     }.distinct()
 
     private fun regexKey(key: String): Boolean {

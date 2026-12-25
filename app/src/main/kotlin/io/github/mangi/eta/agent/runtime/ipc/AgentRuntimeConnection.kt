@@ -87,7 +87,7 @@ internal object AgentRuntimeConnection {
 
     fun acquire(context: Context, callLogger: AgentLogger): Lease? {
         check(Looper.myLooper() != Looper.getMainLooper()) {
-            "Agent Runtime 同步客户端不能在主线程调用"
+            "The Agent Runtime sync client cannot be called on the main thread"
         }
 
         val shouldBind: Boolean

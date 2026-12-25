@@ -56,7 +56,7 @@ internal object OpenAiChatCompletionsProvider : AgentProviderClient {
     ): ProviderResponse {
         val config = request.effectiveConfig
         require(config.openAiEndpointMode == OpenAiEndpointMode.CHAT_COMPLETIONS) {
-            AppStrings.get(R.string.provider_err_not_chat_completions_api, "当前 Provider 未配置为 Chat Completions API")
+            AppStrings.get(R.string.provider_err_not_chat_completions_api, "Current provider is not configured for the Chat Completions API.")
         }
         val url = ProviderUrls.openAiChatCompletionsUrl(config.baseUrl)
         val headers = Headers.Builder()

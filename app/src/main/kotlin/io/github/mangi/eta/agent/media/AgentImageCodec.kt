@@ -31,8 +31,8 @@ internal object AgentImageCodec {
         source: String,
         mimeHint: String = "image/jpeg",
     ): AgentModelClient.ModelImage {
-        require(bytes.isNotEmpty()) { "图片内容为空" }
-        require(bytes.size <= MAX_SCREEN_IMAGE_BYTES) { "图片数据过大：${bytes.size}" }
+        require(bytes.isNotEmpty()) { "Image content is empty" }
+        require(bytes.size <= MAX_SCREEN_IMAGE_BYTES) { "Image data is too large: ${bytes.size}" }
         // 已编码图片只读取尺寸和格式，正文保留原始字节。
         val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)
@@ -58,7 +58,7 @@ internal object AgentImageCodec {
         budget: ModelImageBudget = ModelImageBudget.DEFAULT,
     ): AgentModelClient.ModelImage =
         AgentModelImageEncoder.attachment(bytes, source, mimeHint, budget)
-            ?: error("无法解码图片")
+            ?: error("Unable to decode the image")
 
     fun fromAttachmentFile(
         file: File,
@@ -67,7 +67,7 @@ internal object AgentImageCodec {
         budget: ModelImageBudget = ModelImageBudget.DEFAULT,
     ): AgentModelClient.ModelImage =
         AgentModelImageEncoder.encodeFileForModel(file, source, mimeHint, budget)
-            ?: error("无法解码图片")
+            ?: error("Unable to decode the image")
 
     fun fromAttachmentDescriptor(
         inputStream: FileInputStream,
@@ -76,7 +76,7 @@ internal object AgentImageCodec {
         budget: ModelImageBudget = ModelImageBudget.DEFAULT,
     ): AgentModelClient.ModelImage =
         AgentModelImageEncoder.encodeSeekableDescriptorForModel(inputStream, source, mimeHint, budget)
-            ?: error("无法解码图片")
+            ?: error("Unable to decode the image")
 
     /** 已有截图编码直接透传，不解码像素、缩放或转换格式。 */
     fun fromScreenBytes(
@@ -504,7 +504,7 @@ internal object AgentImageCodec {
     }
 
     private fun File.readBytesLimited(maxBytes: Int): ByteArray {
-        require(length() <= maxBytes.toLong()) { "图片文件过大：${length()}" }
+        require(length() <= maxBytes.toLong()) { "Image file is too large: ${length()}" }
         return readBytes()
     }
 

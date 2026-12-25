@@ -427,6 +427,9 @@
   <string name="permission_background_summary">避免长任务在后台被系统中断</string>
   <string name="permission_overlay_summary">在其他应用上层显示浮窗助手</string>
   <string name="permission_accessibility_summary">用于屏幕理解与免 Root 界面操作</string>
+  <string name="permission_digital_assistant_title">默认数字助理</string>
+  <string name="permission_digital_assistant_summary">将 Eta 设为默认助理后，可用电源键唤起带屏幕上下文的浮窗。</string>
+  <string name="permission_digital_assistant_ready">Eta 已是默认数字助理</string>
   <string name="permission_exact_alarm_title">精确闹钟</string>
   <string name="permission_exact_alarm_summary">确保定时任务按计划准点触发</string>
   <string name="permission_all_files_title">所有文件访问</string>

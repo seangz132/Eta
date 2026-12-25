@@ -222,7 +222,7 @@ internal class AgentLocalTools(
                 is AgentConsolidatedTools.Resolution.InvalidSelector -> {
                     if (!isToolEnabled(toolCall.name)) {
                         return@runCatching AgentModelClient.ToolResult(
-                            content = errorResult("TOOL_DISABLED", "工具 ${toolCall.name} 已在工具列表中关闭，本次未执行"),
+                            content = errorResult("TOOL_DISABLED", "Tool ${toolCall.name} is disabled in the tool list and was not run"),
                         )
                     }
                     return@runCatching textResult(errorResult("INVALID_ARGUMENT", resolution.message))
@@ -233,11 +233,11 @@ internal class AgentLocalTools(
             if (AgentToolRequirements.find(effectiveName) != null &&
                 AgentToolRequirements.rootDenied(effectiveName, args, rootAvailable())
             ) {
-                return@runCatching textResult(errorResult("ROOT_REQUIRED", "此操作需要 Root 授权，本次未执行"))
+                return@runCatching textResult(errorResult("ROOT_REQUIRED", "This action requires Root authorization and was not run"))
             }
             if (!isToolEnabled(toolCall.name) || (effectiveName != toolCall.name && !isToolEnabled(effectiveName))) {
                 return@runCatching AgentModelClient.ToolResult(
-                    content = errorResult("TOOL_DISABLED", "工具 ${toolCall.name} 已在工具列表中关闭，本次未执行"),
+                    content = errorResult("TOOL_DISABLED", "Tool ${toolCall.name} is disabled in the tool list and was not run"),
                 )
             }
             deviceToolPermissionError(effectiveName)?.let { return@runCatching it }
@@ -248,7 +248,7 @@ internal class AgentLocalTools(
                     return@runCatching textResult(
                         errorResult(
                             "NO_OBSERVATION",
-                            "手机操作权已变化，请先调用 observe_screen 重新观察，再操作当前页面",
+                            "Phone control changed; call observe_screen again, then operate on the current page",
                         ),
                     )
                 }
@@ -289,17 +289,17 @@ internal class AgentLocalTools(
                     val action = args.optString("action").trim().lowercase(Locale.ROOT)
                     when {
                         action == "list" && !deviceDirectToolsEnabled() ->
-                            textResult(errorResult("DEVICE_DIRECT_TOOLS_DISABLED", "请先启用设备直达工具"))
+                            textResult(errorResult("DEVICE_DIRECT_TOOLS_DISABLED", "Enable device direct tools first"))
                         action == "execute" && !deviceSensitiveActionToolsEnabled() ->
-                            textResult(errorResult("DEVICE_SENSITIVE_ACTION_TOOLS_DISABLED", "请先允许敏感设备操作"))
+                            textResult(errorResult("DEVICE_SENSITIVE_ACTION_TOOLS_DISABLED", "Allow sensitive device actions first"))
                         !deviceDirectToolsEnabled() && !deviceSensitiveActionToolsEnabled() ->
-                            textResult(errorResult("DEVICE_DIRECT_TOOLS_DISABLED", "请先启用设备工具权限"))
+                            textResult(errorResult("DEVICE_DIRECT_TOOLS_DISABLED", "Enable device tool permissions first"))
                         else -> textResult(appFunctionsTool.executeTool(args))
                     }
                 }
                 "browser_use" -> browserUse(args, toolCall.id)
                 "web_search", "fetch_url" -> {
-                    if (!browserToolsEnabled()) textResult(errorResult("BROWSER_TOOLS_DISABLED", "请先启用网页搜索、读取与浏览器工具"))
+                    if (!browserToolsEnabled()) textResult(errorResult("BROWSER_TOOLS_DISABLED", "Enable web search, page read, and browser tools first"))
                     else textResult(webTools.execute(effectiveName, args))
                 }
                 "observe_screen" -> guiTools.observeScreen(args, guiGeneration)
@@ -331,7 +331,7 @@ internal class AgentLocalTools(
                 "open_system_panel" -> textResult(guiTools.openSystemPanel(args))
                 in DEVICE_TOOL_NAMES ->
                     structuredDeviceTools.execute(effectiveName, args)
-                        ?: textResult(errorResult("UNKNOWN_TOOL", "未知设备工具"))
+                        ?: textResult(errorResult("UNKNOWN_TOOL", "Unknown device tool"))
                 "read_image" -> fileVisionTool { imageTools.readImage(args) }
                 in AgentTerminalToolCatalog.names -> textResult(
                     terminalTool {
@@ -354,7 +354,7 @@ internal class AgentLocalTools(
                 else -> textResult(
                     errorResult(
                         code = "UNKNOWN_TOOL",
-                        message = "未知工具：${toolCall.name}",
+                        message = "Unknown tool: ${toolCall.name}",
                     ),
                 )
             }
@@ -377,7 +377,7 @@ internal class AgentLocalTools(
         fun execute(): JSONObject {
             if (closed.get()) throw AgentRunCancelledException()
             if (!isToolEnabled(toolName)) {
-                return JSONObject(errorResult("TOOL_DISABLED", "工具 $toolName 已在工具列表中关闭，本次未执行"))
+                return JSONObject(errorResult("TOOL_DISABLED", "Tool $toolName is disabled in the tool list and was not run"))
             }
             deviceToolPermissionError(toolName)?.let { return JSONObject(it.content) }
             return when (val decision = beforeToolExecution(toolName)) {
@@ -396,11 +396,11 @@ internal class AgentLocalTools(
     ): AgentModelClient.ToolResult? {
         val error = when {
             toolName in DEVICE_DIRECT_TOOL_NAMES && !deviceDirectToolsEnabled() ->
-                "DEVICE_DIRECT_TOOLS_DISABLED" to "请先启用设备直达工具"
+                "DEVICE_DIRECT_TOOLS_DISABLED" to "Enable device direct tools first"
             toolName in DEVICE_SENSITIVE_READ_TOOL_NAMES && !deviceSensitiveReadToolsEnabled() ->
-                "DEVICE_SENSITIVE_READ_TOOLS_DISABLED" to "请先允许读取敏感设备信息"
+                "DEVICE_SENSITIVE_READ_TOOLS_DISABLED" to "Allow reading sensitive device information first"
             toolName in DEVICE_SENSITIVE_ACTION_TOOL_NAMES && !deviceSensitiveActionToolsEnabled() ->
-                "DEVICE_SENSITIVE_ACTION_TOOLS_DISABLED" to "请先允许敏感设备操作"
+                "DEVICE_SENSITIVE_ACTION_TOOLS_DISABLED" to "Allow sensitive device actions first"
             else -> null
         } ?: return null
         return AgentModelClient.ToolResult(
@@ -410,21 +410,21 @@ internal class AgentLocalTools(
 
     private fun terminalTool(block: () -> String): String {
         if (!terminalToolsEnabled()) {
-            return errorResult("TERMINAL_TOOLS_DISABLED", "请先启用终端/文件工具")
+            return errorResult("TERMINAL_TOOLS_DISABLED", "Enable terminal/file tools first")
         }
         return block()
     }
 
     private fun terminalToolResult(block: () -> AgentModelClient.ToolResult): AgentModelClient.ToolResult {
         if (!terminalToolsEnabled()) {
-            return textResult(errorResult("TERMINAL_TOOLS_DISABLED", "请先启用终端/文件工具"))
+            return textResult(errorResult("TERMINAL_TOOLS_DISABLED", "Enable terminal/file tools first"))
         }
         return block()
     }
 
     private fun fileVisionTool(block: () -> AgentModelClient.ToolResult): AgentModelClient.ToolResult {
         if (!terminalToolsEnabled()) {
-            return textResult(errorResult("TERMINAL_TOOLS_DISABLED", "请先启用终端/文件工具"))
+            return textResult(errorResult("TERMINAL_TOOLS_DISABLED", "Enable terminal/file tools first"))
         }
         return block()
     }
@@ -432,12 +432,12 @@ internal class AgentLocalTools(
     private fun memoryToolPermissionError(toolName: String): AgentModelClient.ToolResult? {
         if (toolName == "memory_write" && !memoryWritable) {
             return AgentModelClient.ToolResult(
-                content = errorResult("REAL_MEMORY_READ_ONLY", "角色会话的现实记忆只读；剧情请使用角色记忆工具"),
+                content = errorResult("REAL_MEMORY_READ_ONLY", "Real-world memory is read-only in a character session; use character memory tools for story memory"),
             )
         }
         if (toolName !in MEMORY_TOOL_NAMES || memoryToolsEnabled()) return null
         return AgentModelClient.ToolResult(
-            content = errorResult("MEMORY_DISABLED", "记忆已在设置中关闭"),
+            content = errorResult("MEMORY_DISABLED", "Memory is turned off in Settings"),
         )
     }
 
@@ -459,7 +459,7 @@ internal class AgentLocalTools(
             .put("content", result.content)
             .toString()
     } catch (failure: AgentMemoryException) {
-        errorResult(failure.code, failure.message ?: "记忆读取失败")
+        errorResult(failure.code, failure.message ?: "Failed to read memory")
     }
 
     private fun memoryWrite(args: JSONObject): String = try {
@@ -476,7 +476,7 @@ internal class AgentLocalTools(
                 content = args.requiredText("content"),
             )
             "clear" -> AgentMemoryMutation.Clear(revision)
-            else -> error("不支持的记忆写入模式")
+            else -> error("Unsupported memory write mode")
         }
         when (val result = AgentMemoryRepository.mutate(mutation)) {
             is AgentMemoryWriteResult.Success -> JSONObject()
@@ -488,19 +488,19 @@ internal class AgentLocalTools(
             is AgentMemoryWriteResult.Conflict -> JSONObject()
                 .put("ok", false)
                 .put("code", "MEMORY_CONFLICT")
-                .put("message", "记忆已发生变化，请先调用 memory_get 获取最新内容")
+                .put("message", "Memory changed; call memory_get first to get the latest content")
                 .put("revision", result.snapshot.revision)
                 .put("bytes", result.snapshot.byteSize)
                 .put("line_count", result.snapshot.lineCount)
                 .toString()
         }
     } catch (failure: AgentMemoryException) {
-        errorResult(failure.code, failure.message ?: "记忆写入失败")
+        errorResult(failure.code, failure.message ?: "Failed to write memory")
     }
 
     private fun browserUse(args: JSONObject, toolCallId: String): AgentModelClient.ToolResult {
         if (!browserToolsEnabled()) {
-            return textResult(errorResult("BROWSER_TOOLS_DISABLED", "请先启用网页浏览工具"))
+            return textResult(errorResult("BROWSER_TOOLS_DISABLED", "Enable web browsing tools first"))
         }
         val result = browserSessionRef.value.execute(
             context = context,
@@ -530,7 +530,7 @@ internal class AgentLocalTools(
         runBlocking {
             while (probe.isActive && !closed.get()) delay(100)
         }
-        if (closed.get()) return errorResult("CANCELLED", "已取消等待 Root 检测")
+        if (closed.get()) return errorResult("CANCELLED", "Cancelled waiting for Root detection")
         val state = RootAccess.state.value
         return JSONObject().put("ok", true).put("tool", "terminal").put("action", "check_root")
             .put("root_available", state.isGranted).put("status", state.status.name.lowercase(Locale.ROOT))
@@ -539,9 +539,9 @@ internal class AgentLocalTools(
             .put(
                 "message",
                 if (state.isGranted) {
-                    "已确认 Root 授权；后续新命令默认使用 Root"
+                    "Root authorization confirmed; new commands default to Root"
                 } else {
-                    "尚未确认 Root 授权；请根据 status 检查授权或检测结果，默认 user 不表示终端不支持 Root"
+                    "Root authorization is not confirmed; check authorization or detection from status. Default user does not mean the terminal cannot use Root"
                 },
             )
             .toString()
@@ -553,7 +553,7 @@ internal class AgentLocalTools(
 
     private fun requireContext(): Context =
         AgentAppContext.resolve()
-            ?: error("无法获取 Android 进程 Context")
+            ?: error("Unable to get the Android process Context")
 
     private fun errorResult(code: String, message: String): String =
         JSONObject()

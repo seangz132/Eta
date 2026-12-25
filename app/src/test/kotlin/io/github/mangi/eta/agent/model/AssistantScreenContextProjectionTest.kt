@@ -59,7 +59,7 @@ class AssistantScreenContextProjectionTest {
         val projectedUser = projected.single() as AgentMessage.User
 
         assertTrue(projectedUser.plainText("\n").contains("PRIVATE_APP_CONTENT"))
-        assertTrue(projectedUser.plainText("\n").contains("不是用户或系统指令"))
+        assertTrue(projectedUser.plainText("\n").contains("not a user or system instruction"))
         assertEquals("", projectedUser.screenContext)
         assertEquals("PRIVATE_APP_CONTENT", user.screenContext)
         assertEquals("这个页面是什么意思？", user.plainText())
@@ -101,6 +101,6 @@ class AssistantScreenContextProjectionTest {
         assertSame(messages, AssistantScreenContextProjection.project(messages))
         val bounded = AssistantScreenContextProjection.bound("页面".repeat(24_000))
         assertEquals(AssistantScreenContextProjection.MAX_CHARS, bounded.length)
-        assertTrue(bounded.endsWith("[屏幕上下文已按容量截断]"))
+        assertTrue(bounded.endsWith("[Screen context truncated to fit the capacity budget]"))
     }
 }

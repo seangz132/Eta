@@ -111,9 +111,7 @@ internal fun validateWebToolsSettings(
     if (usesDeepSeek) {
         if (credentials.deepSeekApiKey.isBlank() && !hasProviderDeepSeekKey) {
             throw WebToolsValidationFailure(
-                AppStrings.get(
-                    R.string.ui_misc_web_deepseek_key_required,
-                    "请填写 DeepSeek API Key，或先在模型提供商中配置 DeepSeek",
+                AppStrings.get(R.string.ui_misc_web_deepseek_key_required, "Enter a DeepSeek API Key, or configure DeepSeek in Model Providers first",
                 ),
             )
         }
@@ -121,9 +119,7 @@ internal fun validateWebToolsSettings(
             ConfigurableWebBackends.deepSeekEndpoint(settings.deepSeek.baseUrl, "search")
         }.getOrElse {
             throw WebToolsValidationFailure(
-                AppStrings.get(
-                    R.string.ui_misc_web_deepseek_url_invalid,
-                    "DeepSeek Base URL 须为合法的 HTTP(S) 地址",
+                AppStrings.get(R.string.ui_misc_web_deepseek_url_invalid, "DeepSeek Base URL must be a valid HTTP(S) address",
                 ),
             )
         }
@@ -132,9 +128,7 @@ internal fun validateWebToolsSettings(
         val rawUrl = settings.customSearch.url.trim()
         if (rawUrl.isEmpty()) {
             throw WebToolsValidationFailure(
-                AppStrings.get(
-                    R.string.ui_misc_web_custom_search_url_required,
-                    "请填写自定义搜索接口地址",
+                AppStrings.get(R.string.ui_misc_web_custom_search_url_required, "Enter a custom search endpoint URL",
                 ),
             )
         }
@@ -144,9 +138,7 @@ internal fun validateWebToolsSettings(
             .replace("{{count}}", "5")
         runCatching { WebHttpTransport.validateUrl(probeUrl) }.getOrElse {
             throw WebToolsValidationFailure(
-                AppStrings.get(
-                    R.string.ui_misc_web_custom_search_url_invalid,
-                    "自定义搜索接口须为合法的 HTTP(S) 地址",
+                AppStrings.get(R.string.ui_misc_web_custom_search_url_invalid, "Custom search endpoint must be a valid HTTP(S) address",
                 ),
             )
         }
@@ -157,9 +149,7 @@ internal fun validateWebToolsSettings(
             )
         }.getOrElse {
             throw WebToolsValidationFailure(
-                it.message ?: AppStrings.get(
-                    R.string.ui_misc_web_custom_search_headers_invalid,
-                    "自定义搜索请求头格式无效",
+                it.message ?: AppStrings.get(R.string.ui_misc_web_custom_search_headers_invalid, "Invalid custom search header format",
                 ),
             )
         }
@@ -168,9 +158,7 @@ internal fun validateWebToolsSettings(
         val rawUrl = settings.customFetch.url.trim()
         if (rawUrl.isEmpty()) {
             throw WebToolsValidationFailure(
-                AppStrings.get(
-                    R.string.ui_misc_web_custom_fetch_url_required,
-                    "请填写自定义读取接口地址",
+                AppStrings.get(R.string.ui_misc_web_custom_fetch_url_required, "Enter a custom fetch endpoint URL",
                 ),
             )
         }
@@ -179,9 +167,7 @@ internal fun validateWebToolsSettings(
             .replace("{{raw_url}}", "https://example.com")
         runCatching { WebHttpTransport.validateUrl(probeUrl) }.getOrElse {
             throw WebToolsValidationFailure(
-                AppStrings.get(
-                    R.string.ui_misc_web_custom_fetch_url_invalid,
-                    "自定义读取接口须为合法的 HTTP(S) 地址",
+                AppStrings.get(R.string.ui_misc_web_custom_fetch_url_invalid, "Custom fetch endpoint must be a valid HTTP(S) address",
                 ),
             )
         }
@@ -192,9 +178,7 @@ internal fun validateWebToolsSettings(
             )
         }.getOrElse {
             throw WebToolsValidationFailure(
-                it.message ?: AppStrings.get(
-                    R.string.ui_misc_web_custom_fetch_headers_invalid,
-                    "自定义读取请求头格式无效",
+                it.message ?: AppStrings.get(R.string.ui_misc_web_custom_fetch_headers_invalid, "Invalid custom fetch header format",
                 ),
             )
         }

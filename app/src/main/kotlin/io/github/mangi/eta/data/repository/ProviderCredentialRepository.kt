@@ -45,9 +45,7 @@ internal object ProviderCredentialRepository {
     private fun sessions(): ProviderCredentialSessions = sessions
         ?: throw ProviderAuthException(
             "oauth_not_initialized",
-            AppStrings.get(
-                R.string.repo_err_auth_service_not_ready,
-                "登录服务尚未就绪，请重新打开 Eta",
+            AppStrings.get(R.string.repo_err_auth_service_not_ready, "Sign-in service is not ready yet; please reopen Eta",
             ),
         )
 }

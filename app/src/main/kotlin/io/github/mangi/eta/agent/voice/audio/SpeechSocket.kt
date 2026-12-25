@@ -34,7 +34,7 @@ internal class SpeechSocket(
                 if (res.code in 200..299) {
                     SpeechFailure(
                         SpeechErrorCode.PROTOCOL,
-                        AppStrings.get(R.string.voice_i18n_service_unreadable_data, "语音服务返回了无法处理的数据"),
+                        AppStrings.get(R.string.voice_i18n_service_unreadable_data, "The speech service returned unreadable data"),
                     )
                 } else {
                     onErrorResponse?.invoke(res.code, SpeechHttp.readErrorBodySnippet(res))
@@ -66,7 +66,7 @@ internal class SpeechSocket(
         if (bytes.size > SpeechHttp.MAX_JSON_BYTES || !accepted) {
             val failure = SpeechFailure(
                 SpeechErrorCode.BACKPRESSURE,
-                AppStrings.get(R.string.voice_i18n_socket_receive_backpressure, "语音数据处理不及时，请重试"),
+                AppStrings.get(R.string.voice_i18n_socket_receive_backpressure, "Speech data could not be processed in time. Please try again."),
             )
             messages.close(failure)
             frames.close(failure)
@@ -81,7 +81,7 @@ internal class SpeechSocket(
         if (!accepted || socket.queueSize() > 256 * 1024) {
             throw SpeechFailure(
                 SpeechErrorCode.BACKPRESSURE,
-                AppStrings.get(R.string.voice_i18n_socket_send_backpressure, "网络上传不及时，请检查网络后重试"),
+                AppStrings.get(R.string.voice_i18n_socket_send_backpressure, "Network upload fell behind. Check your network and try again."),
             )
         }
     }

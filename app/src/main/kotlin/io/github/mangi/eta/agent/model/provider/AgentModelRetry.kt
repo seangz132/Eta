@@ -52,7 +52,7 @@ internal class AgentModelRetry(
                     if (retryLimit == 0) throw classified
                     throw AgentModelFailure(
                         classified.code, false,
-                        "${classified.message} 已重试 $retryLimit 次仍未恢复，已保留此前完成的工具结果。",
+                        "${classified.message} Still failing after $retryLimit retries. Previously completed tool results were kept.",
                         classified,
                     )
                 }

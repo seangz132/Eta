@@ -186,8 +186,8 @@ internal object AgentModelClient {
         }.toMutableList()
         if (rewriteReply) {
             messages[messages.lastIndex] = AgentMessage.userText(
-                "请只改写下面这条角色回复，保持已有事实与实际工具结果，以当前角色设定改善表达。" +
-                    "这不是重新执行任务；不得调用任何工具、重读设备、更新记忆或编造缺失证据。只输出替代正文。\n" +
+                "Rewrite only the character reply below. Keep existing facts and actual tool results, and improve the wording to match the current character." +
+                    "This is not a new task run. Do not call tools, reread the device, update memory, or invent missing evidence. Output only the replacement text.\n" +
                     "<reply_to_rewrite>\n$prompt\n</reply_to_rewrite>",
             )
         } else if (!compactOnly) {
@@ -267,7 +267,7 @@ internal object AgentModelClient {
                 } else {
                     ToolResult(
                         JSONObject().put("ok", false).put("code", unavailable)
-                            .put("message", "该工具当前不可用（$unavailable），本次未执行").toString(),
+                            .put("message", "This tool is currently unavailable ($unavailable) and was not executed").toString(),
                     )
                 }
             },
@@ -307,49 +307,41 @@ internal object AgentModelClient {
 
     private fun ModelConfig.validate() {
         require(baseUrl.isNotBlank()) {
-            AppStrings.get(R.string.model_err_base_url_required, "请先配置 API 地址")
+            AppStrings.get(R.string.model_err_base_url_required, "Please configure an API URL first")
         }
         when {
             authMode == ProviderAuthModes.API_KEY -> require(apiKey.isNotBlank()) {
-                AppStrings.get(R.string.model_err_api_key_required, "请先配置 API Key")
+                AppStrings.get(R.string.model_err_api_key_required, "Please configure an API key first")
             }
             ProviderAuthModes.isOAuth(authMode) -> {
                 require(providerId.isNotBlank()) {
-                    AppStrings.get(
-                        R.string.model_err_oauth_provider_required,
-                        "账号登录缺少服务商标识，请重新选择服务商",
+                    AppStrings.get(R.string.model_err_oauth_provider_required, "Account sign-in is missing a provider ID; please select a provider again",
                     )
                 }
                 require(apiKey.isEmpty()) {
-                    AppStrings.get(
-                        R.string.model_err_oauth_api_key_forbidden,
-                        "账号登录配置不能包含 API Key",
+                    AppStrings.get(R.string.model_err_oauth_api_key_forbidden, "Account sign-in configuration cannot include an API key",
                     )
                 }
             }
             else -> error(
-                AppStrings.get(R.string.model_err_auth_mode_unsupported, "不支持的服务商认证方式")
+                AppStrings.get(R.string.model_err_auth_mode_unsupported, "Unsupported provider authentication mode")
             )
         }
         require(model.isNotBlank()) {
-            AppStrings.get(R.string.model_err_model_required, "请先配置模型名")
+            AppStrings.get(R.string.model_err_model_required, "Please configure a model name first")
         }
         require(
             reasoningCapabilities?.mandatory != true ||
                 effectiveReasoningEffort != ReasoningEffort.OFF
         ) {
-            AppStrings.get(
-                R.string.model_err_mandatory_thinking,
-                "当前模型强制启用思考，不能选择 Off 或禁用思考权限",
+            AppStrings.get(R.string.model_err_mandatory_thinking, "This model requires reasoning; Off or disabling reasoning is not allowed",
             )
         }
         if (extraBodyJson.isNotBlank()) {
             runCatching { JSONObject(extraBodyJson) }
                 .getOrElse { throwable ->
                     error(
-                        AppStrings.get(
-                            R.string.model_err_extra_body_invalid,
-                            "额外请求体 JSON 无效：%1\$s",
+                        AppStrings.get(R.string.model_err_extra_body_invalid, "Invalid extra request body JSON: %1\$s",
                             throwable.message ?: throwable.javaClass.simpleName,
                         )
                     )

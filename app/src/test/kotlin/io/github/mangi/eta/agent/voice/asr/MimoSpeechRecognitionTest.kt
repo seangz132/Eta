@@ -30,7 +30,7 @@ class MimoSpeechRecognitionTest {
         assertEquals(setOf("model", "messages", "asr_options", "stream"), body.keys().asSequence().toSet())
         assertEquals("mimo-v2.5-asr", body.getString("model"))
         assertFalse(body.getBoolean("stream"))
-        assertEquals("auto", body.getJSONObject("asr_options").getString("language"))
+        assertEquals("en", body.getJSONObject("asr_options").getString("language"))
         assertEquals(setOf("language"), body.getJSONObject("asr_options").keys().asSequence().toSet())
         val messages = body.getJSONArray("messages")
         assertEquals(1, messages.length())

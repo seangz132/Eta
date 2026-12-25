@@ -41,6 +41,7 @@ internal fun SpeechRecognitionScreen(onBack: () -> Unit, onOpenOss: () -> Unit) 
     val capabilities = SpeechModelCatalog.asrCapabilities(settings.asr)
     val asrLabels = AsrProvider.entries.map { it.label() }
     val asrNoteRes = when (settings.asr) {
+        AsrProvider.ANDROID_NATIVE -> R.string.speech_asr_note_android_native
         AsrProvider.QWEN_REALTIME, AsrProvider.DOUBAO -> R.string.speech_asr_note_streaming
         AsrProvider.QWEN_FLASH -> R.string.speech_asr_note_flash
         AsrProvider.QWEN_FILE -> R.string.speech_asr_note_file
@@ -119,6 +120,9 @@ internal fun SpeechRecognitionScreen(onBack: () -> Unit, onOpenOss: () -> Unit) 
             item(key = "result") {
                 SpeechResultSection(store, streaming = capabilities.streaming)
             }
+            item(key = "vocabulary") {
+                SpeechVocabularySection(store)
+            }
             if (capabilities.requiresOss) {
                 item(key = "oss") {
                     SpeechGroupCard {
@@ -148,6 +152,30 @@ internal fun SpeechRecognitionScreen(onBack: () -> Unit, onOpenOss: () -> Unit) 
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun SpeechVocabularySection(store: SpeechSettingsStore) {
+    val settings = store.settings
+    Column {
+        SpeechGroupCard(title = stringResource(R.string.speech_vocabulary_title)) {
+            SpeechFieldColumn {
+                SettingsTextField(
+                    label = stringResource(R.string.speech_vocabulary_hint),
+                    value = settings.customVocabulary.joinToString("\n"),
+                    singleLine = false,
+                    onChange = { value ->
+                        store.edit(
+                            settings.copy(
+                                customVocabulary = value.lines().map { it.trim() }.filter { it.isNotEmpty() },
+                            ),
+                        )
+                    },
+                )
+            }
+        }
+        SpeechNote(stringResource(R.string.speech_vocabulary_summary))
     }
 }
 

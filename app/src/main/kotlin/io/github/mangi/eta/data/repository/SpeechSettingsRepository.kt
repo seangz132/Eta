@@ -94,9 +94,7 @@ internal object SpeechSettingsRepository {
         val encrypted = cipher.iv + cipher.doFinal(json.encodeToString(credentials).toByteArray(Charsets.UTF_8))
         check(context.getSharedPreferences("eta_speech_secrets", Context.MODE_PRIVATE).edit()
             .putString("credentials", Base64.getEncoder().encodeToString(encrypted)).commit()) {
-            AppStrings.get(
-                R.string.repo_err_speech_credentials_save_failed,
-                "语音凭据保存失败",
+            AppStrings.get(R.string.repo_err_speech_credentials_save_failed, "Failed to save speech credentials",
             )
         }
     }
@@ -116,8 +114,6 @@ internal object SpeechSettingsRepository {
 }
 
 internal class SpeechCredentialsUnavailable : Exception(
-    AppStrings.get(
-        R.string.repo_err_speech_credentials_unavailable,
-        "语音凭据无法解密，请重新填写并保存",
+    AppStrings.get(R.string.repo_err_speech_credentials_unavailable, "Speech credentials could not be decrypted; please re-enter and save them",
     ),
 )

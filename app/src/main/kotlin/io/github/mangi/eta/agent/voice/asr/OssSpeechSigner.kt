@@ -66,7 +66,7 @@ internal object OssSpeechSigner {
         if (endpoint.encodedPath != "/" || endpoint.port != 443) {
             throw SpeechFailure(
                 SpeechErrorCode.CONFIGURATION,
-                AppStrings.get(R.string.voice_i18n_oss_endpoint_invalid, "OSS Endpoint 须为标准地域域名，不包含路径或端口"),
+                AppStrings.get(R.string.voice_i18n_oss_endpoint_invalid, "OSS endpoint must be a standard regional domain without a path or port"),
             )
         }
         endpoint.newBuilder().host("${config.bucket}.${endpoint.host}")

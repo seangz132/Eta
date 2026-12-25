@@ -72,7 +72,7 @@ internal class VertexGenerateContentStream(
         chunk.optJSONObject("error")?.let { error ->
             throw AgentModelFailure.stream(
                 error,
-                AppStrings.get(R.string.provider_err_vertex_stream_failed, "Vertex AI Gemini 流式响应失败。"),
+                AppStrings.get(R.string.provider_err_vertex_stream_failed, "Vertex AI Gemini streaming response failed."),
             )
         }
         chunk.optJSONObject("usageMetadata")?.let(::mergeUsage)
@@ -214,21 +214,19 @@ internal class VertexGenerateContentStream(
                 throw AgentModelFailure(
                     "CONTENT_FILTER",
                     false,
-                    AppStrings.get(R.string.provider_err_vertex_blocked, "Vertex AI 拦截了本次请求或回复。"),
+                    AppStrings.get(R.string.provider_err_vertex_blocked, "Vertex AI blocked this request or reply."),
                 )
             reasonFromServer == "MAX_TOKENS" || reasonFromServer == "CONTINUATION" ->
                 throw AgentModelFailure(
                     "MODEL_OUTPUT_LIMIT",
                     false,
-                    AppStrings.get(
-                        R.string.provider_err_vertex_output_limit,
-                        "Vertex AI 达到单次输出上限，回复未完成。请缩小任务范围或降低思考档位后重试。",
+                    AppStrings.get(R.string.provider_err_vertex_output_limit, "Vertex AI reached the single-response output limit before finishing. Narrow the task or lower reasoning effort and retry.",
                     ),
                 )
             reasonFromServer in INVALID_TOOL_FINISH_REASONS -> malformed("GEMINI_INVALID_TOOL_CALL")
             reasonFromServer == null || reasonFromServer == "FINISH_REASON_UNSPECIFIED" ->
                 throw AgentModelFailure.incompleteStream(
-                    AppStrings.get(R.string.provider_err_vertex_incomplete, "Vertex AI 响应提前结束，未收到完整终态。"),
+                    AppStrings.get(R.string.provider_err_vertex_incomplete, "Vertex AI response ended early without a complete terminal state."),
                 )
             reasonFromServer != "STOP" -> malformed()
         }
@@ -319,13 +317,9 @@ internal class VertexGenerateContentStream(
             code,
             false,
             when (code) {
-                "GEMINI_INVALID_TOOL_CALL" -> AppStrings.get(
-                    R.string.provider_err_vertex_invalid_tool_call,
-                    "Vertex AI 返回的工具调用不完整或无效。",
+                "GEMINI_INVALID_TOOL_CALL" -> AppStrings.get(R.string.provider_err_vertex_invalid_tool_call, "Vertex AI returned an incomplete or invalid tool call.",
                 )
-                else -> AppStrings.get(
-                    R.string.provider_err_vertex_stream_invalid,
-                    "Vertex AI 流式响应格式无效或超过容量限制。",
+                else -> AppStrings.get(R.string.provider_err_vertex_stream_invalid, "Vertex AI streaming response format is invalid or exceeds capacity limit.",
                 )
             },
         )

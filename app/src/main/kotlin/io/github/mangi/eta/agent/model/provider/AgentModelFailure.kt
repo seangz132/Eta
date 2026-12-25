@@ -112,7 +112,7 @@ internal class AgentModelFailure(
             if (isContextOverflow(error, status)) return AgentModelFailure(
                 "CONTEXT_OVERFLOW",
                 false,
-                AppStrings.get(R.string.model_err_context_overflow, "模型上下文超过容量限制。"),
+                AppStrings.get(R.string.model_err_context_overflow, "Model context exceeded the capacity limit."),
             )
             val permanent = isPermanent(error, body)
             if (status == 400 && includeParameterDetails && !permanent) {
@@ -120,9 +120,7 @@ internal class AgentModelFailure(
                     return AgentModelFailure(
                         "HTTP_400",
                         false,
-                        AppStrings.get(
-                            R.string.model_err_http_400_details,
-                            "模型请求参数无效（HTTP 400；%1\$s），请检查模型配置。",
+                        AppStrings.get(R.string.model_err_http_400_details, "Invalid model request parameters (HTTP 400; %1\$s). Check the model configuration.",
                             details,
                         ),
                     )
@@ -132,18 +130,16 @@ internal class AgentModelFailure(
                 code = "HTTP_$status",
                 retryable = status in transientStatus && !permanent,
                 message = if (permanent) {
-                    AppStrings.get(
-                        R.string.model_err_http_quota,
-                        "模型接口额度或计费受限（HTTP %1\$d），请检查服务商账户。",
+                    AppStrings.get(R.string.model_err_http_quota, "Model API quota or billing limit reached (HTTP %1\$d). Check your provider account.",
                         status,
                     )
                 } else when (status) {
-                    400 -> AppStrings.get(R.string.model_err_http_400, "模型请求参数无效（HTTP 400），请检查模型配置。")
-                    401 -> AppStrings.get(R.string.model_err_http_401, "模型接口认证失败（HTTP 401），请检查 API Key。")
-                    403 -> AppStrings.get(R.string.model_err_http_403, "模型接口拒绝访问（HTTP 403），请检查账户与模型权限。")
-                    404 -> AppStrings.get(R.string.model_err_http_404, "模型接口或模型不存在（HTTP 404），请检查接口地址与模型名称。")
-                    429 -> AppStrings.get(R.string.model_err_http_429, "模型接口暂时限流（HTTP 429）。")
-                    else -> AppStrings.get(R.string.model_err_http_other, "模型接口返回 HTTP %1\$d", status)
+                    400 -> AppStrings.get(R.string.model_err_http_400, "Invalid model request parameters (HTTP 400). Check the model configuration.")
+                    401 -> AppStrings.get(R.string.model_err_http_401, "Model API authentication failed (HTTP 401). Check your API key.")
+                    403 -> AppStrings.get(R.string.model_err_http_403, "Model API access denied (HTTP 403). Check your account and model permissions.")
+                    404 -> AppStrings.get(R.string.model_err_http_404, "Model API endpoint or model not found (HTTP 404). Check the API URL and model name.")
+                    429 -> AppStrings.get(R.string.model_err_http_429, "Model API is temporarily rate-limited (HTTP 429).")
+                    else -> AppStrings.get(R.string.model_err_http_other, "Model API returned HTTP %1\$d", status)
                 },
             )
         }
@@ -153,7 +149,7 @@ internal class AgentModelFailure(
             if (isContextOverflow(error)) return AgentModelFailure(
                 "CONTEXT_OVERFLOW",
                 false,
-                AppStrings.get(R.string.model_err_context_overflow, "模型上下文超过容量限制。"),
+                AppStrings.get(R.string.model_err_context_overflow, "Model context exceeded the capacity limit."),
             )
             val codes = listOf(
                 error.optString("code"),
@@ -178,9 +174,7 @@ internal class AgentModelFailure(
             is InterruptedIOException -> AgentModelFailure(
                 "MODEL_TIMEOUT",
                 true,
-                AppStrings.get(
-                    R.string.model_err_timeout,
-                    "模型请求等待超时（连接或写入超时，或读取响应等待超过 %1\$d 分钟）。",
+                AppStrings.get(R.string.model_err_timeout, "Model request timed out (connection/write timeout, or response wait exceeded %1\$d min).",
                     AgentHttpClient.MODEL_READ_TIMEOUT_MS / 60_000,
                 ),
                 failure,
@@ -189,9 +183,7 @@ internal class AgentModelFailure(
             is IOException -> AgentModelFailure(
                 "MODEL_CONNECTION_FAILED",
                 true,
-                AppStrings.get(
-                    R.string.model_err_connection_failed,
-                    "模型连接中断或暂时无法建立，请检查网络与服务商状态。",
+                AppStrings.get(R.string.model_err_connection_failed, "Model connection was interrupted or could not be established. Check your network and provider status.",
                 ),
                 failure,
             )
@@ -219,7 +211,7 @@ internal class AgentModelFailure(
                 AgentModelFailure(
                     "PROVIDER_AUTH_FAILED",
                     false,
-                    AppStrings.get(R.string.model_err_auth_failed, "模型接口认证失败，请检查 API Key。"),
+                    AppStrings.get(R.string.model_err_auth_failed, "Model API authentication failed. Check your API key."),
                 )
             } else null
         }

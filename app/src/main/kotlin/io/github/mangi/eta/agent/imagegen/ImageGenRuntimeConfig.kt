@@ -85,9 +85,7 @@ internal data class ImageGenModelCapability(
                 ImageGenBackend.OPENAI_COMPATIBLE -> {
                     val isOfficialOpenAi = baseUrl.isBlank() || baseUrl.contains("api.openai.com", ignoreCase = true)
                     val notice = if (isOfficialOpenAi && lower == "gpt-image-1") {
-                        AppStrings.get(
-                            R.string.imagegen_deprecation_gpt_image_1,
-                            "OpenAI 官方已下线 gpt-image-1，请改用 gpt-image-2.6-flare / gpt-image-2.5-flare 或 gpt-image-1.5",
+                        AppStrings.get(R.string.imagegen_deprecation_gpt_image_1, "OpenAI has retired gpt-image-1. Switch to gpt-image-2.6-flare, gpt-image-2.5-flare, or gpt-image-1.5 instead.",
                         )
                     } else {
                         null

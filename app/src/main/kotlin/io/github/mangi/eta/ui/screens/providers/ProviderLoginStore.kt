@@ -64,7 +64,7 @@ internal class ProviderLoginStore(
             val account = withContext(ioDispatcher) { operations.account(providerId, authMode) }
             mutableState.value = mutableState.value.copy(
                 account = account,
-                message = if (interrupted) AppStrings.get(R.string.provider_i18n_login_interrupted, "登录已中断，请重试") else null,
+                message = if (interrupted) AppStrings.get(R.string.provider_i18n_login_interrupted, "Sign-in was interrupted. Please try again") else null,
             )
         }
     }
@@ -92,8 +92,7 @@ internal class ProviderLoginStore(
                 message = AppStrings.quantity(
                     R.plurals.provider_i18n_login_synced_models,
                     count,
-                    "已登录，已同步 %1\$d 个远端模型",
-                    "已登录，已同步 %1\$d 个远端模型",
+                    "Signed in, synced %1\$d remote model", "Signed in, synced %1\$d remote models",
                     count,
                 ),
             )
@@ -108,9 +107,9 @@ internal class ProviderLoginStore(
             mutableState.value = mutableState.value.copy(
                 account = null,
                 message = if (revoked == false) {
-                    AppStrings.get(R.string.provider_i18n_logout_unconfirmed, "已退出登录，远端撤销未确认")
+                    AppStrings.get(R.string.provider_i18n_logout_unconfirmed, "Signed out; remote revocation unconfirmed")
                 } else {
-                    AppStrings.get(R.string.provider_i18n_logout_done, "已退出登录")
+                    AppStrings.get(R.string.provider_i18n_logout_done, "Signed out")
                 },
             )
         }
@@ -148,22 +147,14 @@ internal class ProviderLoginStore(
                 if (generation == attempt && !activeController.isCancelled) {
                     mutableState.value = mutableState.value.copy(
                         message = when (mutableState.value.phase) {
-                            ProviderLoginPhase.SyncingModels -> AppStrings.get(
-                                R.string.provider_i18n_login_sync_failed,
-                                "已登录，模型同步失败，请在模型页重新拉取",
+                            ProviderLoginPhase.SyncingModels -> AppStrings.get(R.string.provider_i18n_login_sync_failed, "Signed in, but model sync failed. Pull models again on the Models tab",
                             )
                             else -> (error as? ProviderAuthException)?.message ?: when (phase) {
-                                ProviderLoginPhase.Loading -> AppStrings.get(
-                                    R.string.provider_i18n_login_load_failed,
-                                    "无法读取登录状态，请重试",
+                                ProviderLoginPhase.Loading -> AppStrings.get(R.string.provider_i18n_login_load_failed, "Could not read sign-in status. Please try again",
                                 )
-                                ProviderLoginPhase.Disconnecting -> AppStrings.get(
-                                    R.string.provider_i18n_logout_failed,
-                                    "退出登录失败，请重试",
+                                ProviderLoginPhase.Disconnecting -> AppStrings.get(R.string.provider_i18n_logout_failed, "Sign-out failed. Please try again",
                                 )
-                                else -> AppStrings.get(
-                                    R.string.provider_i18n_login_failed,
-                                    "登录失败，请重试",
+                                else -> AppStrings.get(R.string.provider_i18n_login_failed, "Sign-in failed. Please try again",
                                 )
                             }
                         },
@@ -211,12 +202,12 @@ private object RepositoryProviderLoginOperations : ProviderLoginOperations {
 
     override suspend fun syncModels(providerId: String, authMode: String): Int {
         val provider = requireNotNull(ProviderRepository.providerById(providerId)) {
-            AppStrings.get(R.string.provider_i18n_connection_missing, "服务商连接不存在")
+            AppStrings.get(R.string.provider_i18n_connection_missing, "Provider connection does not exist")
         }
         if (provider.authMode != authMode) {
             throw ProviderAuthException(
                 "oauth_session_changed",
-                AppStrings.get(R.string.provider_i18n_auth_mode_changed, "服务商登录方式已变更，请重新拉取模型"),
+                AppStrings.get(R.string.provider_i18n_auth_mode_changed, "Provider authentication mode changed. Please pull models again"),
             )
         }
         val catalog = RemoteModelFetcher.fetchCatalog(provider).getOrThrow()

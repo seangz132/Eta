@@ -113,7 +113,7 @@ internal data class FileActivityPayload(
                 if (target.isNotBlank()) append(target)
                 lineCount?.takeIf { it > 0 }?.let {
                     if (isNotEmpty()) append(" · ")
-                    append("${it} 行")
+                    append("${it} lines")
                 }
             }
             "read_file" -> buildString {
@@ -126,14 +126,14 @@ internal data class FileActivityPayload(
                 if (query.isNotBlank()) append("\"$query\"")
                 if (totalCount > 0) {
                     if (isNotEmpty()) append(" · ")
-                    append("$totalCount 处")
+                    append("$totalCount matches")
                 }
             }
             "glob_files" -> buildString {
                 if (query.isNotBlank()) append(query)
                 if (totalCount > 0) {
                     if (isNotEmpty()) append(" · ")
-                    append("$totalCount 个")
+                    append("$totalCount items")
                 }
             }
             else -> target

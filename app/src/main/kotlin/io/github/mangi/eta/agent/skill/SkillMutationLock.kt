@@ -37,11 +37,11 @@ internal object SkillMutationLock {
                 (Files.isSymbolicLink(lockPath.toPath()) ||
                     !Files.isRegularFile(lockPath.toPath(), LinkOption.NOFOLLOW_LINKS))
             ) {
-                throw IOException("Skill 安装锁文件不安全")
+                throw IOException("The Skill install lock file is unsafe")
             }
             RandomAccessFile(lockPath, "rw").use { lockFile ->
                 if (Files.isSymbolicLink(lockPath.toPath())) {
-                    throw IOException("Skill 安装锁文件不安全")
+                    throw IOException("The Skill install lock file is unsafe")
                 }
                 lockFile.channel.use { channel ->
                     channel.lock().use {
@@ -51,7 +51,7 @@ internal object SkillMutationLock {
                             if (recovered.isNotEmpty()) {
                                 val handler = recoveryHandler
                                     ?: throw SkillRecoveryRequiredException(
-                                        "Skill 文件已恢复，等待 registry 恢复"
+                                        "Skill files were restored; waiting for registry recovery"
                                     )
                                 try {
                                     handler(recovered)
@@ -60,7 +60,7 @@ internal object SkillMutationLock {
                                     throw error
                                 } catch (error: Exception) {
                                     throw SkillRecoveryRequiredException(
-                                        "Skill registry 自动恢复失败",
+                                        "Automatic Skill registry recovery failed",
                                         error,
                                     )
                                 }
@@ -80,9 +80,9 @@ internal object SkillMutationLock {
 /** 创建或验证只位于 Skills 同级私有目录中的安装工作区，拒绝 symlink 与特殊文件。 */
 internal fun prepareSkillInstallerWorkRoot(skillsRoot: File): File {
     val canonicalRoot = skillsRoot.canonicalFile
-    val parent = requireNotNull(canonicalRoot.parentFile) { "Skills 目录必须有父目录" }
+    val parent = requireNotNull(canonicalRoot.parentFile) { "The Skills directory must have a parent directory" }
     if (!Files.isDirectory(parent.toPath(), LinkOption.NOFOLLOW_LINKS)) {
-        throw IOException("Skills 父目录不可用")
+        throw IOException("The Skills parent directory is unavailable")
     }
     val workRoot = File(parent, ".eta-skill-installer")
     val path = workRoot.toPath()
@@ -99,7 +99,7 @@ internal fun prepareSkillInstallerWorkRoot(skillsRoot: File): File {
         workRoot.canonicalFile.parentFile != parent.canonicalFile ||
         workRoot.canonicalFile != workRoot.absoluteFile
     ) {
-        throw IOException("Skill 安装工作目录不安全")
+        throw IOException("The Skill install working directory is unsafe")
     }
     return workRoot
 }
@@ -126,7 +126,7 @@ private fun isRegularDirectoryTreeWithoutLinks(path: Path): Boolean {
 
 internal fun moveSkillDirectoryAtomically(source: File, target: File) {
     target.parentFile?.let { parent ->
-        if (!parent.mkdirs() && !parent.isDirectory) throw IOException("无法创建目标父目录")
+        if (!parent.mkdirs() && !parent.isDirectory) throw IOException("Unable to create the target parent directory")
     }
     try {
         Files.move(source.toPath(), target.toPath(), StandardCopyOption.ATOMIC_MOVE)

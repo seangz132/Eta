@@ -30,7 +30,7 @@ internal data class HookInstallReport(
     val skippedCount: Int = entries.count { it.status == HookInstallStatus.SKIPPED }
 
     fun summary(): String =
-        "Hook 安装完成: installed=$installedCount, missing=$missingCount, " +
+        "Hook install complete: installed=$installedCount, missing=$missingCount, " +
             "failed=$failedCount, skipped=$skippedCount"
 
     companion object {
@@ -69,7 +69,7 @@ internal class HookInstallJournal(private val group: String) {
         } catch (exception: Exception) {
             failed(
                 id = "install.failed",
-                description = "$group Hook 组安装",
+                description = "$group Hook group install",
                 detail = exception.javaClass.simpleName
             )
             onFailure(exception)
@@ -124,7 +124,7 @@ internal class HookRegistrar(
     fun install(block: HookRegistrar.() -> Unit): HookInstallation {
         journal.capture(block = { block() }) { exception ->
             // XposedFrameworkError 属于 Error，不会被功能组隔离层吞掉。
-            logger.error("Hook 组安装失败", exception)
+            logger.error("Hook group install failed", exception)
         }
         return finish()
     }
@@ -136,11 +136,11 @@ internal class HookRegistrar(
         priority: Int = XposedInterface.PRIORITY_DEFAULT,
         hooker: (XposedInterface.Chain) -> Any?
     ): XposedInterface.HookHandle? {
-        require(STABLE_ID.matches(id)) { "Hook id 格式无效: $id" }
+        require(STABLE_ID.matches(id)) { "Hook id format is invalid: $id" }
         val fullId = "eta.$id"
         val registrationKey = RegistrationKey(executable, fullId)
         if (!registrationKeys.add(registrationKey)) {
-            val detail = "重复 Hook 注册: $description ($fullId)"
+            val detail = "Duplicate Hook registration: $description ($fullId)"
             journal.failed(id, description, detail)
             logger.error(detail)
             return null
@@ -153,25 +153,25 @@ internal class HookRegistrar(
                 .intercept { chain -> hooker(chain) }
             handles += handle
             journal.installed(id, description)
-            logger.debug { "已安装 Hook: $description" }
+            logger.debug { "Installed Hook: $description" }
             handle
         } catch (exception: Exception) {
             // HookFailedError 属于 Error，不会进入这里，必须继续交给框架处理。
             registrationKeys.remove(registrationKey)
             journal.failed(id, description, exception.javaClass.simpleName)
-            logger.error("安装 Hook 失败: $description", exception)
+            logger.error("Failed to install Hook: $description", exception)
             null
         }
     }
 
     fun missing(id: String, description: String, detail: String) {
-        require(STABLE_ID.matches(id)) { "Hook id 格式无效: $id" }
+        require(STABLE_ID.matches(id)) { "Hook id format is invalid: $id" }
         journal.missing(id, description, detail)
         logger.warn(detail)
     }
 
     fun skipped(id: String, description: String, detail: String) {
-        require(STABLE_ID.matches(id)) { "Hook id 格式无效: $id" }
+        require(STABLE_ID.matches(id)) { "Hook id format is invalid: $id" }
         journal.skipped(id, description, detail)
         logger.debug { detail }
     }

@@ -59,26 +59,26 @@ internal class AppFunctionsTool(
     }
 
     fun executeTool(args: JSONObject): String {
-        if (closed.get()) return errorJson("CANCELLED", "工具执行已取消")
+        if (closed.get()) return errorJson("CANCELLED", "Tool execution cancelled")
         if (sdkInt() < MIN_APP_FUNCTIONS_SDK) {
-            return errorJson("DEVICE_UNSUPPORTED", "当前系统低于 Android 16（API 36），不支持 AppFunctions")
+            return errorJson("DEVICE_UNSUPPORTED", "This system is below Android 16 (API 36) and does not support AppFunctions")
         }
         return when (val action = args.optString("action").trim().lowercase(Locale.ROOT)) {
             "list" -> handleList(args)
             "execute" -> handleExecute(args)
-            "" -> errorJson("INVALID_ARGUMENT", "缺少必填参数 action，可选值：list, execute")
-            else -> errorJson("INVALID_ARGUMENT", "不支持的 action=\"$action\"，可选值：list, execute")
+            "" -> errorJson("INVALID_ARGUMENT", "Missing required argument action. Allowed values: list, execute")
+            else -> errorJson("INVALID_ARGUMENT", "Unsupported action=\"$action\". Allowed values: list, execute")
         }
     }
 
     private fun handleList(args: JSONObject): String {
         val packageFilter = args.optString("package_name").trim().takeIf(String::isNotEmpty)
         if (packageFilter != null && !AppFunctionMetadataParser.isValidPackageName(packageFilter)) {
-            return errorJson("INVALID_ARGUMENT", "无效的 package_name")
+            return errorJson("INVALID_ARGUMENT", "Invalid package_name")
         }
         val functionFilter = args.optString("function_id").trim().takeIf(String::isNotEmpty)
         if (functionFilter != null && !AppFunctionMetadataParser.isValidFunctionId(functionFilter)) {
-            return errorJson("INVALID_ARGUMENT", "无效的 function_id")
+            return errorJson("INVALID_ARGUMENT", "Invalid function_id")
         }
         val query = args.optString("query").trim()
 
@@ -181,20 +181,20 @@ internal class AppFunctionsTool(
     private fun handleExecute(args: JSONObject): String {
         val packageName = args.optString("package_name").trim()
         if (!AppFunctionMetadataParser.isValidPackageName(packageName)) {
-            return errorJson("INVALID_ARGUMENT", "缺少或无效的 package_name")
+            return errorJson("INVALID_ARGUMENT", "Missing or invalid package_name")
         }
         val rawFunctionId = args.optString("function_id").trim()
         if (!AppFunctionMetadataParser.isValidFunctionId(rawFunctionId)) {
-            return errorJson("INVALID_ARGUMENT", "缺少或无效的 function_id")
+            return errorJson("INVALID_ARGUMENT", "Missing or invalid function_id")
         }
         val arguments = when {
             !args.has("arguments") || args.isNull("arguments") -> JSONObject()
             args.opt("arguments") is JSONObject -> args.getJSONObject("arguments")
-            else -> return errorJson("INVALID_ARGUMENT", "arguments 必须是 JSON 对象")
+            else -> return errorJson("INVALID_ARGUMENT", "arguments must be a JSON object")
         }
         val argumentsJson = arguments.toString()
         if (argumentsJson.toByteArray().size > MAX_ARGUMENTS_BYTES) {
-            return errorJson("INVALID_ARGUMENT", "arguments 体积超过 ${MAX_ARGUMENTS_BYTES / 1024} KiB 上限")
+            return errorJson("INVALID_ARGUMENT", "arguments exceed the ${MAX_ARGUMENTS_BYTES / 1024} KiB limit")
         }
 
         val pkgInfo = resolvePackageInfo(packageName)
@@ -204,7 +204,7 @@ internal class AppFunctionsTool(
                 .put("ok", false)
                 .put("tool", TOOL_NAME)
                 .put("code", "AMBIGUOUS_APP_FUNCTION")
-                .put("message", "包 $packageName 中存在多个匹配函数，请传入完整 function_id")
+                .put("message", "Package $packageName has multiple matching functions. Pass the full function_id.")
                 .put(
                     "candidates",
                     JSONArray().apply {
@@ -220,7 +220,7 @@ internal class AppFunctionsTool(
                 .toString()
         }
         if (!AppFunctionMetadataParser.isValidFunctionId(resolvedFunctionId)) {
-            return errorJson("INVALID_ARGUMENT", "目标函数标识无效")
+            return errorJson("INVALID_ARGUMENT", "The target function identifier is invalid")
         }
 
         val dataTypes = pkgInfo?.dataTypes.orEmpty()
@@ -268,13 +268,13 @@ internal class AppFunctionsTool(
                 return Result.success("native" to pkgs)
             }
             if (closed.get() || Thread.currentThread().isInterrupted) {
-                return Result.failure(ToolFailure("CANCELLED", "发现 AppFunctions 已取消"))
+                return Result.failure(ToolFailure("CANCELLED", "AppFunction discovery cancelled"))
             }
         }
 
         if (!rootAvailable()) {
             return Result.failure(
-                ToolFailure("APP_FUNCTIONS_UNAVAILABLE", "当前缺少 AppFunctions 系统助理权限或 Root 授权"),
+                ToolFailure("APP_FUNCTIONS_UNAVAILABLE", "AppFunctions system assistant permission or Root authorization is missing"),
             )
         }
 
@@ -291,7 +291,7 @@ internal class AppFunctionsTool(
             maxOutputBytes = MAX_DISCOVER_OUTPUT_BYTES,
         )
         if (closed.get() || shellResult.errorCode == "ROOT_EXECUTOR_CLOSED") {
-            return Result.failure(ToolFailure("CANCELLED", "发现 AppFunctions 已取消"))
+            return Result.failure(ToolFailure("CANCELLED", "AppFunction discovery cancelled"))
         }
         if (!shellResult.ok) {
             val code = when {
@@ -300,21 +300,21 @@ internal class AppFunctionsTool(
                 else -> "APP_FUNCTIONS_UNAVAILABLE"
             }
             val msg = when (code) {
-                "ROOT_REQUIRED" -> "未授予 Root 权限，无法通过系统命令发现 AppFunctions"
-                "APP_FUNCTION_TIMEOUT" -> "发现 AppFunctions 超时"
-                else -> "系统 app_function 服务不可用或返回错误"
+                "ROOT_REQUIRED" -> "Root permission was not granted, so AppFunctions cannot be discovered with a system command"
+                "APP_FUNCTION_TIMEOUT" -> "AppFunction discovery timed out"
+                else -> "The system app_function service is unavailable or returned an error"
             }
             return Result.failure(ToolFailure(code, msg))
         }
         if (shellResult.truncated) {
             return Result.failure(
-                ToolFailure("APP_FUNCTION_OUTPUT_TRUNCATED", "全量 AppFunctions 目录过大已被截断，请指定 package_name 单独查询"),
+                ToolFailure("APP_FUNCTION_OUTPUT_TRUNCATED", "The full AppFunctions catalog was too large and was truncated. Query a single package_name."),
             )
         }
         val pkgs = AppFunctionMetadataParser.parseShellListJson(shellResult.stdout, ::resolveAppLabel)
             .getOrElse {
                 return Result.failure(
-                    ToolFailure("APP_FUNCTIONS_UNAVAILABLE", "无法解析系统 app_function 返回的目录数据"),
+                    ToolFailure("APP_FUNCTIONS_UNAVAILABLE", "Unable to parse the catalog data returned by the system app_function service"),
                 )
             }
         cacheDiscovered("shell", packageFilter, pkgs)
@@ -334,13 +334,13 @@ internal class AppFunctionsTool(
             (context != null && AppFunctionNativeBridge.hasExecutePermission(context))
 
         if (canUseNative) {
-            if (closed.get()) return Result.failure(ToolFailure("CANCELLED", "工具执行已取消"))
+            if (closed.get()) return Result.failure(ToolFailure("CANCELLED", "Tool execution cancelled"))
             val signal = CancellationSignal()
             activeSignals.add(signal)
             if (closed.get()) {
                 activeSignals.remove(signal)
                 signal.cancel()
-                return Result.failure(ToolFailure("CANCELLED", "工具执行已取消"))
+                return Result.failure(ToolFailure("CANCELLED", "Tool execution cancelled"))
             }
             val outcome = try {
                 val params = ExecuteParams(
@@ -375,15 +375,15 @@ internal class AppFunctionsTool(
                 is AppFunctionNativeBridge.NativeExecuteOutcome.InvalidArgument ->
                     return Result.failure(ToolFailure("INVALID_ARGUMENT", outcome.message))
                 is AppFunctionNativeBridge.NativeExecuteOutcome.Unavailable -> {
-                    if (closed.get()) return Result.failure(ToolFailure("CANCELLED", "工具执行已取消"))
+                    if (closed.get()) return Result.failure(ToolFailure("CANCELLED", "Tool execution cancelled"))
                 }
             }
         }
 
-        if (closed.get()) return Result.failure(ToolFailure("CANCELLED", "工具执行已取消"))
+        if (closed.get()) return Result.failure(ToolFailure("CANCELLED", "Tool execution cancelled"))
         if (!rootAvailable()) {
             return Result.failure(
-                ToolFailure("APP_FUNCTIONS_UNAVAILABLE", "当前缺少 AppFunctions 执行权限或 Root 授权"),
+                ToolFailure("APP_FUNCTIONS_UNAVAILABLE", "AppFunctions execution permission or Root authorization is missing"),
             )
         }
 
@@ -397,7 +397,7 @@ internal class AppFunctionsTool(
         // RootCommandEnvelope 会再次做单引号封装，提前封顶避免触发 Linux MAX_ARG_STRLEN（128 KiB）
         val estimatedEnvelopeBytes = cmd.toByteArray().size + cmd.count { it == '\'' } * 3
         if (estimatedEnvelopeBytes > MAX_SHELL_COMMAND_BYTES) {
-            return Result.failure(ToolFailure("INVALID_ARGUMENT", "arguments 转义后体积过大，超出系统命令行上限"))
+            return Result.failure(ToolFailure("INVALID_ARGUMENT", "Escaped arguments are too large and exceed the system command-line limit"))
         }
 
         val shellResult = root.execute(
@@ -406,13 +406,13 @@ internal class AppFunctionsTool(
             maxOutputBytes = MAX_EXECUTE_OUTPUT_BYTES,
         )
         if (closed.get() || shellResult.errorCode == "ROOT_EXECUTOR_CLOSED") {
-            return Result.failure(ToolFailure("CANCELLED", "AppFunction 执行已取消"))
+            return Result.failure(ToolFailure("CANCELLED", "AppFunction execution cancelled"))
         }
         if (shellResult.errorCode == "ROOT_REQUIRED") {
-            return Result.failure(ToolFailure("ROOT_REQUIRED", "未授予 Root 权限，无法执行 AppFunction"))
+            return Result.failure(ToolFailure("ROOT_REQUIRED", "Root permission was not granted, so the AppFunction cannot be executed"))
         }
         if (shellResult.errorCode.isNotEmpty()) {
-            return Result.failure(ToolFailure("APP_FUNCTIONS_UNAVAILABLE", "系统命令执行失败（${shellResult.errorCode}）"))
+            return Result.failure(ToolFailure("APP_FUNCTIONS_UNAVAILABLE", "System command failed (${shellResult.errorCode})"))
         }
         if (shellResult.timedOut) {
             return Result.success(
@@ -422,7 +422,7 @@ internal class AppFunctionsTool(
                     functionId = functionId,
                     source = "shell",
                     errorCode = "APP_FUNCTION_TIMEOUT",
-                    errorMessage = "AppFunction 执行超时（>${DEFAULT_TIMEOUT_SECONDS}s）",
+                    errorMessage = "AppFunction execution timed out (>${DEFAULT_TIMEOUT_SECONDS}s)",
                 ),
             )
         }
@@ -569,7 +569,7 @@ internal class AppFunctionsTool(
                 .put("package_name", execution.packageName)
                 .put("function_id", execution.functionId)
                 .put("code", execution.errorCode.ifEmpty { "APP_FUNCTION_ERROR" })
-                .put("message", execution.errorMessage.ifEmpty { "AppFunction 执行失败" })
+                .put("message", execution.errorMessage.ifEmpty { "AppFunction execution failed" })
                 .toString()
         }
         val payload = JSONObject()
@@ -585,7 +585,7 @@ internal class AppFunctionsTool(
                 if (execution.hasPendingIntent) {
                     put("pending_intent_available", true)
                     put("pending_intent_keys", JSONArray(execution.pendingIntentKeys))
-                    put("pending_intent_note", "目标应用返回了需要用户交互的 PendingIntent，当前代理无法自动拉起，请提示用户打开对应应用完成授权或操作。")
+                    put("pending_intent_note", "The target app returned a PendingIntent that needs user interaction. The agent cannot launch it automatically. Ask the user to open the app and finish authorization or the action.")
                 }
             }
         val serialized = payload.toString()
@@ -653,7 +653,7 @@ internal class AppFunctionsTool(
 
     private fun Throwable.toErrorJson(): String = when (this) {
         is ToolFailure -> errorJson(code, message)
-        else -> errorJson("APP_FUNCTION_ERROR", "AppFunction 调用失败")
+        else -> errorJson("APP_FUNCTION_ERROR", "AppFunction call failed")
     }
 
     private fun errorJson(code: String, message: String): String =

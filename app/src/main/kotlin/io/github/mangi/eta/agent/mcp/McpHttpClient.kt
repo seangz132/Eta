@@ -93,7 +93,7 @@ internal class McpHttpClient(
                     sessionId = sessionId,
                     additionalHeaders = parameterHeaders,
                 ).json,
-            ) { AppStrings.get(R.string.mcp_err_tool_empty, "MCP 工具返回为空") },
+            ) { AppStrings.get(R.string.mcp_err_tool_empty, "MCP tool returned an empty response.") },
         )
         return if (version in SUPPORTED_LEGACY_PROTOCOL_VERSIONS) {
             withLegacySessionRetry(::invoke)
@@ -186,11 +186,11 @@ internal class McpHttpClient(
             sessionId = null,
         )
         val initializeResult = unwrapResult(
-            requireNotNull(initialized.json) { AppStrings.get(R.string.mcp_err_init_empty, "MCP initialize 返回为空") }
+            requireNotNull(initialized.json) { AppStrings.get(R.string.mcp_err_init_empty, "MCP initialize returned an empty response.") }
         )
         val protocolVersion = initializeResult.optString("protocolVersion")
         require(protocolVersion in SUPPORTED_LEGACY_PROTOCOL_VERSIONS) {
-            AppStrings.get(R.string.mcp_err_unsupported_protocol, "MCP 服务器返回了不支持的协议版本")
+            AppStrings.get(R.string.mcp_err_unsupported_protocol, "MCP server returned an unsupported protocol version.")
         }
         val newSessionId = initialized.sessionId
         val accepted = synchronized(lifecycleLock) {
@@ -203,7 +203,7 @@ internal class McpHttpClient(
         }
         if (!accepted) {
             newSessionId?.let { releaseLegacySession(it, protocolVersion) }
-            error(AppStrings.get(R.string.mcp_err_client_closed, "MCP 客户端已关闭"))
+            error(AppStrings.get(R.string.mcp_err_client_closed, "MCP client is closed."))
         }
         notification(
             method = "notifications/initialized",
@@ -228,18 +228,18 @@ internal class McpHttpClient(
                 params = params,
                 protocolVersion = protocolVersion,
                 sessionId = sessionId,
-            ).json ?: error(AppStrings.get(R.string.mcp_err_tools_list_empty, "MCP tools/list 返回为空"))
+            ).json ?: error(AppStrings.get(R.string.mcp_err_tools_list_empty, "MCP tools/list returned an empty response."))
             val result = unwrapResult(response)
             if (protocolVersion == McpProtocolMode.LATEST) {
                 // 旧服务可能忽略现代协议元数据并仍以 200 返回，
                 // 此时需要改走 initialize 协商。
                 if (!result.has("resultType") || result.isNull("resultType")) {
                     throw McpProtocolCompatibilityException(
-                        IOException(AppStrings.get(R.string.mcp_err_tools_list_legacy, "MCP tools/list 返回了旧协议结果"))
+                        IOException(AppStrings.get(R.string.mcp_err_tools_list_legacy, "MCP tools/list returned a legacy protocol result."))
                     )
                 }
                 require(result.optString("resultType") == "complete") {
-                    AppStrings.get(R.string.mcp_err_tools_list_unsupported, "MCP tools/list 返回了不支持的结果类型")
+                    AppStrings.get(R.string.mcp_err_tools_list_unsupported, "MCP tools/list returned an unsupported result type.")
                 }
                 val pageTtl = result.nullableLong("ttlMs")?.coerceAtLeast(0L) ?: 0L
                 cacheTtlMs = cacheTtlMs?.let { minOf(it, pageTtl) } ?: pageTtl
@@ -377,8 +377,8 @@ internal class McpHttpClient(
         val sentToken = currentToken
         val call = AgentHttpClient.client.newCall(request)
         synchronized(lifecycleLock) {
-            check(!closed) { AppStrings.get(R.string.mcp_err_client_closed, "MCP 客户端已关闭") }
-            check(activeCall == null) { AppStrings.get(R.string.mcp_err_client_busy, "MCP 客户端正在执行其他请求") }
+            check(!closed) { AppStrings.get(R.string.mcp_err_client_closed, "MCP client is closed.") }
+            check(activeCall == null) { AppStrings.get(R.string.mcp_err_client_busy, "MCP client is executing another request.") }
             activeCall = call
         }
         var retryWithToken: String? = null
@@ -412,9 +412,9 @@ internal class McpHttpClient(
                         wwwAuthenticate = wwwAuth,
                     )
                 }
-                if (json == null) throw IOException(AppStrings.get(R.string.mcp_err_body_empty, "MCP 响应正文为空"))
+                if (json == null) throw IOException(AppStrings.get(R.string.mcp_err_body_empty, "MCP response body is empty."))
                 if (expectedId != null && json.opt("id")?.toString() != expectedId.toString()) {
-                    throw IOException(AppStrings.get(R.string.mcp_err_id_mismatch, "MCP 响应 id 不匹配"))
+                    throw IOException(AppStrings.get(R.string.mcp_err_id_mismatch, "MCP response ID mismatch."))
                 }
                 json.optJSONObject("error")?.let { error ->
                     throw McpJsonRpcException(
@@ -462,7 +462,7 @@ internal class McpHttpClient(
     }
 
     private fun unwrapResult(response: JSONObject): JSONObject =
-        response.optJSONObject("result") ?: error(AppStrings.get(R.string.mcp_err_missing_result, "MCP 响应缺少 result"))
+        response.optJSONObject("result") ?: error(AppStrings.get(R.string.mcp_err_missing_result, "MCP response is missing result."))
 
     private fun Response.readWireJson(expectedId: Long?): JSONObject? =
         if (header("Content-Type").orEmpty().contains("text/event-stream", ignoreCase = true)) {
@@ -484,7 +484,7 @@ internal class McpHttpClient(
             buffer.readByteArray()
         }
         require(bytes.size <= MAX_RESPONSE_BYTES) {
-            AppStrings.get(R.string.mcp_err_response_too_large, "MCP 响应超过大小限制")
+            AppStrings.get(R.string.mcp_err_response_too_large, "MCP response exceeds size limit.")
         }
         return bytes.toString(Charsets.UTF_8)
     }
@@ -510,7 +510,7 @@ internal class McpHttpClient(
             val line = source.readBoundedSseLine(MAX_RESPONSE_BYTES - totalBytes) ?: break
             totalBytes += line.toByteArray().size + 1L
             require(totalBytes <= MAX_RESPONSE_BYTES) {
-                AppStrings.get(R.string.mcp_err_response_too_large, "MCP 响应超过大小限制")
+                AppStrings.get(R.string.mcp_err_response_too_large, "MCP response exceeds size limit.")
             }
             when {
                 line.isEmpty() -> consumeEvent()?.let { return it }
@@ -523,7 +523,7 @@ internal class McpHttpClient(
 
     private fun okio.BufferedSource.readBoundedSseLine(remainingBytes: Long): String? {
         require(remainingBytes > 0L) {
-            AppStrings.get(R.string.mcp_err_response_too_large, "MCP 响应超过大小限制")
+            AppStrings.get(R.string.mcp_err_response_too_large, "MCP response exceeds size limit.")
         }
         val newline = indexOf('\n'.code.toByte(), 0L, remainingBytes + 1L)
         if (newline >= 0L) {
@@ -532,7 +532,7 @@ internal class McpHttpClient(
             return line.removeSuffix("\r")
         }
         if (request(remainingBytes + 1L)) {
-            throw IOException(AppStrings.get(R.string.mcp_err_response_too_large, "MCP 响应超过大小限制"))
+            throw IOException(AppStrings.get(R.string.mcp_err_response_too_large, "MCP response exceeds size limit."))
         }
         if (exhausted()) return null
         val tail = readUtf8().removeSuffix("\r")
@@ -574,15 +574,15 @@ internal class McpHttpStatusException(
     safeMessage: String,
     val jsonRpcCode: Int? = null,
     val wwwAuthenticate: String? = null,
-) : IOException(AppStrings.get(R.string.mcp_err_http_status, "MCP 请求失败：HTTP %1\$d %2\$s", code, safeMessage.take(200)))
+) : IOException(AppStrings.get(R.string.mcp_err_http_status, "MCP request failed: HTTP %1\$d %2\$s", code, safeMessage.take(200)))
 
 internal class McpJsonRpcException(
     val code: Int,
     safeMessage: String,
-) : IOException(AppStrings.get(R.string.mcp_err_protocol_code, "MCP 协议错误：code=%1\$d %2\$s", code, safeMessage.take(200)))
+) : IOException(AppStrings.get(R.string.mcp_err_protocol_code, "MCP protocol error: code=%1\$d %2\$s", code, safeMessage.take(200)))
 
 private class McpProtocolCompatibilityException(cause: Throwable) : IOException(cause.message, cause)
 
 internal fun validateMcpEndpoint(raw: String): okhttp3.HttpUrl {
-    return raw.trim().toHttpUrlOrNull() ?: error(AppStrings.get(R.string.mcp_err_invalid_url, "MCP 地址无效"))
+    return raw.trim().toHttpUrlOrNull() ?: error(AppStrings.get(R.string.mcp_err_invalid_url, "Invalid MCP URL."))
 }

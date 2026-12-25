@@ -68,9 +68,9 @@ private fun isLegacyExplicitFailureDetail(detail: String?): Boolean {
         text.startsWith("Context compaction failed", ignoreCase = true) ||
         text.startsWith("Context compaction interrupted", ignoreCase = true) ||
         text.startsWith("Context compaction stopped", ignoreCase = true) ||
-        text == AppStrings.get(R.string.ui_misc_compaction_failed, "上下文压缩失败") ||
-        text == AppStrings.get(R.string.ui_misc_compaction_interrupted, "上下文压缩已中断") ||
-        text == AppStrings.get(R.string.ui_misc_compaction_stopped, "上下文压缩已停止")
+        text == AppStrings.get(R.string.ui_misc_compaction_failed, "Context compaction failed") ||
+        text == AppStrings.get(R.string.ui_misc_compaction_interrupted, "Context compaction interrupted") ||
+        text == AppStrings.get(R.string.ui_misc_compaction_stopped, "Context compaction stopped")
 }
 
 private fun isLegacySuccessDetail(text: String): Boolean =
@@ -82,5 +82,5 @@ private fun isLegacySuccessDetail(text: String): Boolean =
         text.startsWith("Context compaction completed", ignoreCase = true) ||
         text == "已压缩" ||
         text == "已壓縮" ||
-        text == AppStrings.get(R.string.ui_misc_compaction_completed, "上下文压缩完成") ||
-        text == AppStrings.get(R.string.compaction_marker_done, "上下文已压缩")
+        text == AppStrings.get(R.string.ui_misc_compaction_completed, "Context compaction completed") ||
+        text == AppStrings.get(R.string.compaction_marker_done, "Context compacted")

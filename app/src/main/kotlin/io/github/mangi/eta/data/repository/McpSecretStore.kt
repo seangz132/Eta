@@ -42,7 +42,7 @@ internal class McpSecretStore(context: Context) {
     @Synchronized
     fun clearBearerToken(serverId: String) {
         check(preferences.edit().remove(tokenKey(serverId)).commit()) {
-            AppStrings.get(R.string.repo_err_mcp_secret_delete_failed, "MCP 凭据删除失败")
+            AppStrings.get(R.string.repo_err_mcp_secret_delete_failed, "Failed to delete MCP credentials")
         }
     }
 
@@ -60,7 +60,7 @@ internal class McpSecretStore(context: Context) {
     @Synchronized
     fun clearOAuthCredential(serverId: String) {
         check(preferences.edit().remove(oauthKey(serverId)).commit()) {
-            AppStrings.get(R.string.repo_err_mcp_secret_delete_failed, "MCP 凭据删除失败")
+            AppStrings.get(R.string.repo_err_mcp_secret_delete_failed, "Failed to delete MCP credentials")
         }
     }
 
@@ -72,7 +72,7 @@ internal class McpSecretStore(context: Context) {
                 .remove(oauthKey(serverId))
                 .commit(),
         ) {
-            AppStrings.get(R.string.repo_err_mcp_secret_delete_failed, "MCP 凭据删除失败")
+            AppStrings.get(R.string.repo_err_mcp_secret_delete_failed, "Failed to delete MCP credentials")
         }
     }
 
@@ -101,7 +101,7 @@ internal class McpSecretStore(context: Context) {
             preferences.edit()
                 .putString(key, Base64.encodeToString(payload, Base64.NO_WRAP))
                 .commit(),
-        ) { AppStrings.get(R.string.repo_err_mcp_secret_save_failed, "MCP 凭据保存失败") }
+        ) { AppStrings.get(R.string.repo_err_mcp_secret_save_failed, "Failed to save MCP credentials") }
     }
 
     private fun secretKey(): SecretKey {

@@ -308,12 +308,12 @@ internal class AgentBrowserSession(
 
     fun resetFromUser(): BrowserToolResult {
         val context = appContext
-            ?: return errorResult("reset", "BROWSER_NOT_INITIALIZED", "浏览器尚未初始化")
+            ?: return errorResult("reset", "BROWSER_NOT_INITIALIZED", "Browser is not initialized")
         return try {
             operationLock.withLock {
-                if (closed) return@withLock errorResult("reset", "BROWSER_SESSION_CLOSED", "浏览器会话已关闭")
+                if (closed) return@withLock errorResult("reset", "BROWSER_SESSION_CLOSED", "Browser session is closed")
                 interrupted.set(true)
-                currentLoadWaiter?.complete(LoadOutcome(false, "CANCELLED", "操作已取消"))
+                currentLoadWaiter?.complete(LoadOutcome(false, "CANCELLED", "Operation cancelled"))
                 callOnMain {
                     destroyWebViewOnMain()
                     clearSessionStateOnMain()
@@ -338,7 +338,7 @@ internal class AgentBrowserSession(
         operationEpoch.incrementAndGet()
         activeOperationEpoch = 0L
         navigationGeneration.incrementAndGet()
-        currentLoadWaiter?.complete(LoadOutcome(false, "CANCELLED", "操作已取消"))
+        currentLoadWaiter?.complete(LoadOutcome(false, "CANCELLED", "Operation cancelled"))
         mainHandler.post {
             runCatching { webView?.stopLoading() }
             pendingMainNavigationAtMs = 0L
@@ -574,7 +574,7 @@ internal class AgentBrowserSession(
 
     private fun executeFromExistingContext(action: String, userInitiated: Boolean): BrowserToolResult {
         val context = appContext
-            ?: return errorResult(action, "BROWSER_NOT_INITIALIZED", "浏览器尚未初始化")
+            ?: return errorResult(action, "BROWSER_NOT_INITIALIZED", "Browser is not initialized")
         return executeInternal(
             context = context,
             args = JSONObject().put("action", action),
@@ -592,23 +592,23 @@ internal class AgentBrowserSession(
         initialize(context)
         val action = args.optString("action").trim().lowercase(Locale.ROOT)
         if (action !in SUPPORTED_ACTIONS) {
-            return errorResult(action.ifBlank { "unknown" }, "INVALID_ACTION", "浏览器 action 无效或缺失")
+            return errorResult(action.ifBlank { "unknown" }, "INVALID_ACTION", "Browser action is invalid or missing")
         }
         if (Looper.myLooper() == Looper.getMainLooper()) {
-            return errorResult(action, "MAIN_THREAD_CALL", "浏览器操作不能阻塞主线程")
+            return errorResult(action, "MAIN_THREAD_CALL", "Browser operations cannot block the main thread")
         }
         checkCancellation()
-        if (isDataClearing()) return errorResult(action, "BROWSER_DATA_CLEARING", "正在清除浏览器数据，请稍后再试", "blocked")
+        if (isDataClearing()) return errorResult(action, "BROWSER_DATA_CLEARING", "Browser data is being cleared; try again later", "blocked")
         while (!operationLock.tryLock(100L, TimeUnit.MILLISECONDS)) checkCancellation()
         return try {
             checkCancellation()
-            if (closed) return errorResult(action, "BROWSER_SESSION_CLOSED", "浏览器会话已关闭")
-            if (isDataClearing()) return errorResult(action, "BROWSER_DATA_CLEARING", "正在清除浏览器数据，请稍后再试", "blocked")
+            if (closed) return errorResult(action, "BROWSER_SESSION_CLOSED", "Browser session is closed")
+            if (isDataClearing()) return errorResult(action, "BROWSER_DATA_CLEARING", "Browser data is being cleared; try again later", "blocked")
             if (!userInitiated && userControlActive) {
                 return errorResult(
                     action = action,
                     code = "USER_CONTROL_ACTIVE",
-                    message = "用户正在接管浏览器，请等待用户交还控制权后再继续",
+                    message = "The user is taking over the browser; wait until control is returned before continuing",
                     status = "blocked",
                 )
             }
@@ -618,7 +618,7 @@ internal class AgentBrowserSession(
                 return errorResult(
                     action = action,
                     code = "DIALOG_PENDING",
-                    message = "网页正在显示 ${pending.state.kind} 弹窗（${pending.state.message}），请先调用 handle_dialog 处理",
+                    message = "The page is showing a ${pending.state.kind} dialog (${pending.state.message}); call handle_dialog first",
                     status = "blocked",
                 )
             }
@@ -660,7 +660,7 @@ internal class AgentBrowserSession(
                         "wait_for_selector" -> waitForSelector(args)
                         "handle_dialog" -> handleDialog(args)
                         "set_viewport_mode" -> setViewportMode(args)
-                        else -> throw BrowserFailure("INVALID_ACTION", "浏览器 action 无效")
+                        else -> throw BrowserFailure("INVALID_ACTION", "Invalid browser action")
                     }
                 }.getOrElse { throwable -> failureResult(action, throwable) }
 
@@ -685,12 +685,12 @@ internal class AgentBrowserSession(
 
     private fun navigate(args: JSONObject): BrowserToolResult {
         val rawUrl = args.optString("url").trim()
-        if (rawUrl.isBlank()) throw BrowserFailure("INVALID_ARGUMENT", "navigate 缺少 url")
+        if (rawUrl.isBlank()) throw BrowserFailure("INVALID_ARGUMENT", "navigate is missing url")
         if (BrowserWebViewController.isExternalAppScheme(rawUrl)) {
             val scheme = BrowserWebViewController.externalSchemeLabel(rawUrl)
             throw BrowserFailure(
                 "EXTERNAL_SCHEME_BLOCKED",
-                "检测到外部应用协议 $scheme://；内置浏览器仅加载网页，如需拉起外部应用请显式调用 open_uri",
+                "Detected external app scheme $scheme://; the built-in browser only loads web pages. Call open_uri explicitly to launch an external app",
             )
         }
         val view = ensureWebView()
@@ -703,7 +703,7 @@ internal class AgentBrowserSession(
         callOnMain {
             requireActiveOperation(epoch)
             if (navigationGeneration.get() != generation) {
-                throw BrowserFailure("NAVIGATION_SUPERSEDED", "页面导航已被新的操作替代", "cancelled")
+                throw BrowserFailure("NAVIGATION_SUPERSEDED", "Page navigation was superseded by a newer operation", "cancelled")
             }
             dismissPendingDialogOnMain()
             frameBridge.onMainNavigationStarted()
@@ -728,10 +728,10 @@ internal class AgentBrowserSession(
                     view.stopLoading()
                     currentLoading = false
                     currentPageVisible = committedMainFrameUrl.isNotBlank()
-                    currentError = "页面加载超时"
+                    currentError = "Page load timed out"
                     publishSnapshotOnMain()
                 }
-                throw BrowserFailure("NAVIGATION_TIMEOUT", "页面加载超时", status = "timeout")
+                throw BrowserFailure("NAVIGATION_TIMEOUT", "Page load timed out", status = "timeout")
             }
         } finally {
             if (currentLoadWaiter === waiter) currentLoadWaiter = null
@@ -740,9 +740,9 @@ internal class AgentBrowserSession(
         throwIfInterrupted()
 
         currentHttpStatus?.takeIf { it >= 400 }?.let { code ->
-            throw BrowserFailure("HTTP_$code", "网页返回 HTTP $code")
+            throw BrowserFailure("HTTP_$code", "Page returned HTTP $code")
         }
-        recordReceipt(action = "navigate", label = "打开 ${currentHost.ifBlank { rawUrl.take(40) }}", point = null, rect = null, sensitive = false)
+        recordReceipt(action = "navigate", label = "Open ${currentHost.ifBlank { rawUrl.take(40) }}", point = null, rect = null, sensitive = false)
         val envelope = baseEnvelope("navigate", ok = true, status = "ok")
             .put("redirected", rawUrl != currentUrl)
         appendPendingNotices(envelope)
@@ -753,14 +753,14 @@ internal class AgentBrowserSession(
         val view = requirePage()
         val scope = args.optString("scope", "viewport").trim().lowercase(Locale.ROOT)
             .takeIf { it == "viewport" || it == "document" }
-            ?: throw BrowserFailure("INVALID_ARGUMENT", "scope 仅支持 viewport 或 document")
+            ?: throw BrowserFailure("INVALID_ARGUMENT", "scope only supports viewport or document")
         val filterRole = args.optString("filter_role").trim().takeIf(String::isNotBlank)
         val filterText = args.optString("filter_text").trim().takeIf(String::isNotBlank)
         val offset = args.optInt("offset", 0).coerceIn(0, 2_000)
         val limit = args.optInt("limit", 90).coerceIn(1, 150)
         val snapshotId = "snap-${snapshotSequence.incrementAndGet()}"
 
-        emitVisualEffect(BrowserLiveVisualEffect.ScanBeam(effectSequence.incrementAndGet(), label = "扫描页面元素"))
+        emitVisualEffect(BrowserLiveVisualEffect.ScanBeam(effectSequence.incrementAndGet(), label = "Scan page elements"))
         val raw = evaluateRawObject(
             view,
             BrowserSnapshotScript.captureSnapshot(
@@ -832,7 +832,7 @@ internal class AgentBrowserSession(
         emitVisualEffect(
             BrowserLiveVisualEffect.ScanBeam(
                 sequence = effectSequence.incrementAndGet(),
-                label = if (readable) "提取正文" else "读取文本",
+                label = if (readable) "Extract readable text" else "Read text",
             ),
         )
         val value = evaluateObject(
@@ -853,7 +853,7 @@ internal class AgentBrowserSession(
     private fun findElements(args: JSONObject): BrowserToolResult {
         val view = requirePage()
         val selector = validatedSelector(args, required = false)
-        emitVisualEffect(BrowserLiveVisualEffect.ScanBeam(effectSequence.incrementAndGet(), label = "查找元素"))
+        emitVisualEffect(BrowserLiveVisualEffect.ScanBeam(effectSequence.incrementAndGet(), label = "Find elements"))
         val value = evaluateObject(view, BrowserDomScripts.findElements(selector))
         return toolResult(mergeValue(baseEnvelope("find_elements", true, "ok"), value))
     }
@@ -862,7 +862,7 @@ internal class AgentBrowserSession(
         val target = targetFrom(args)
         val clickType = args.optString("click_type", "single").trim().lowercase(Locale.ROOT)
             .takeIf { it in setOf("single", "double", "long") }
-            ?: throw BrowserFailure("INVALID_ARGUMENT", "click_type 仅支持 single、double 或 long")
+            ?: throw BrowserFailure("INVALID_ARGUMENT", "click_type only supports single, double, or long")
         val safeVisual = args.optBoolean("safe_visual", false)
         val view = requirePage()
         val beforeUrl = currentUrl
@@ -881,7 +881,7 @@ internal class AgentBrowserSession(
                 return toolResult(
                     baseEnvelope("click", ok = false, status = "no_target")
                         .put("code", "NO_INTERACTIVE_TARGET")
-                        .put("message", "指定坐标处没有可交互控件，未发送点击；请改用附近候选坐标或先调用 snapshot 获取 ref")
+                        .put("message", "No interactive control at the specified coordinates, so no click was sent; use a nearby candidate coordinate or call snapshot first to get a ref")
                         .put("nearby", probe.optJSONArray("nearby") ?: JSONArray()),
                 )
             }
@@ -908,7 +908,7 @@ internal class AgentBrowserSession(
         val label = prepared.optString("label", "").take(48)
         val sensitive = prepared.optBoolean("sensitive", false)
         val mayNavigate = prepared.optBoolean("may_navigate", false)
-        val actionLabel = if (label.isNotBlank() && !sensitive) "点击「$label」" else "点击网页"
+        val actionLabel = if (label.isNotBlank() && !sensitive) "Click \"$label\"" else "Click page"
         updateActiveLabel(actionLabel)
 
         // 先行游走光标 + 高亮目标框，留出 ~140ms 视觉预告，让眼睛跟上 AI 意图
@@ -976,7 +976,7 @@ internal class AgentBrowserSession(
         }
         val label = cached?.name.orEmpty().take(48)
         val sensitive = cached?.sensitive == true
-        val actionLabel = if (label.isNotBlank() && !sensitive) "点击「$label」" else "点击内嵌区域"
+        val actionLabel = if (label.isNotBlank() && !sensitive) "Click \"$label\"" else "Click embedded area"
         updateActiveLabel(actionLabel)
 
         if (point != null) {
@@ -1014,7 +1014,7 @@ internal class AgentBrowserSession(
             if (response == null || !response.optBoolean("ok", false)) {
                 throw BrowserFailure(
                     response?.optString("code").orEmpty().ifBlank { "SUBFRAME_FAILED" },
-                    response?.optString("message").orEmpty().ifBlank { "跨源子框架元素点击失败，请重新 snapshot" },
+                    response?.optString("message").orEmpty().ifBlank { "Failed to click the cross-origin subframe element; snapshot again" },
                 )
             }
         }
@@ -1049,7 +1049,7 @@ internal class AgentBrowserSession(
         if (subFrameTarget != null) {
             val cached = lastSnapshotElements.firstOrNull { it.ref == target.ref }
             val sensitive = cached?.sensitive == true
-            val label = if (sensitive) "输入敏感内容" else "输入内嵌表单"
+            val label = if (sensitive) "Enter sensitive content" else "Fill embedded form"
             updateActiveLabel(label)
             emitVisualEffect(
                 BrowserLiveVisualEffect.InputPulse(
@@ -1070,7 +1070,7 @@ internal class AgentBrowserSession(
             if (response == null || !response.optBoolean("ok", false)) {
                 throw BrowserFailure(
                     response?.optString("code").orEmpty().ifBlank { "SUBFRAME_FAILED" },
-                    response?.optString("message").orEmpty().ifBlank { "跨源子框架输入失败，请重新 snapshot" },
+                    response?.optString("message").orEmpty().ifBlank { "Failed to type in the cross-origin subframe; snapshot again" },
                 )
             }
             waitForPostAction()
@@ -1105,9 +1105,9 @@ internal class AgentBrowserSession(
         val sensitive = prepared.optBoolean("sensitive", false)
         val fieldLabel = prepared.optString("label", "").take(36)
         val visualLabel = when {
-            sensitive -> "输入隐私字段"
-            fieldLabel.isNotBlank() -> "输入「$fieldLabel」"
-            else -> "输入内容"
+            sensitive -> "Enter private field"
+            fieldLabel.isNotBlank() -> "Enter \"$fieldLabel\""
+            else -> "Enter content"
         }
         updateActiveLabel(visualLabel)
 
@@ -1155,7 +1155,7 @@ internal class AgentBrowserSession(
             coordinateFrom(args, "index")
         } else null
         if (valueArg == null && labelArg == null && indexArg == null) {
-            throw BrowserFailure("INVALID_ARGUMENT", "select_option 需要 value、label 或 index 之一")
+            throw BrowserFailure("INVALID_ARGUMENT", "select_option needs one of value, label, or index")
         }
         val view = requirePage()
         val beforeUrl = currentUrl
@@ -1171,7 +1171,7 @@ internal class AgentBrowserSession(
             if (resp == null || !resp.optBoolean("ok", false)) {
                 throw BrowserFailure(
                     resp?.optString("code").orEmpty().ifBlank { "SELECT_FAILED" },
-                    resp?.optString("message").orEmpty().ifBlank { "子框架下拉框选择失败" },
+                    resp?.optString("message").orEmpty().ifBlank { "Failed to select in the subframe dropdown" },
                 )
             }
             resp
@@ -1199,7 +1199,7 @@ internal class AgentBrowserSession(
     private fun setChecked(args: JSONObject): BrowserToolResult {
         val target = targetFrom(args, allowCoordinates = false)
         if (!args.has("checked") || args.isNull("checked") || args.opt("checked") !is Boolean) {
-            throw BrowserFailure("INVALID_ARGUMENT", "set_checked 缺少布尔参数 checked")
+            throw BrowserFailure("INVALID_ARGUMENT", "set_checked is missing boolean argument checked")
         }
         val checked = args.getBoolean("checked")
         val view = requirePage()
@@ -1215,7 +1215,7 @@ internal class AgentBrowserSession(
             if (resp == null || !resp.optBoolean("ok", false)) {
                 throw BrowserFailure(
                     resp?.optString("code").orEmpty().ifBlank { "CHECK_FAILED" },
-                    resp?.optString("message").orEmpty().ifBlank { "子框架勾选控件操作失败" },
+                    resp?.optString("message").orEmpty().ifBlank { "Failed to operate the subframe checkable control" },
                 )
             }
             resp
@@ -1240,11 +1240,11 @@ internal class AgentBrowserSession(
 
     private fun pressKey(args: JSONObject): BrowserToolResult {
         val key = args.optString("key").trim()
-        if (key.isBlank()) throw BrowserFailure("INVALID_ARGUMENT", "press_key 缺少 key")
+        if (key.isBlank()) throw BrowserFailure("INVALID_ARGUMENT", "press_key is missing key")
         val view = requirePage()
         val beforeUrl = currentUrl
         val beforeTitle = currentTitle
-        updateActiveLabel("按键 $key")
+        updateActiveLabel("Press $key")
         val actionStartMs = SystemClock.uptimeMillis()
         val usedNative = BrowserNativeInputDriver.pressKey(mainHandler, view, key)
         if (!usedNative) {
@@ -1268,7 +1268,7 @@ internal class AgentBrowserSession(
         val view = requirePage()
         val direction = args.optString("direction", "down").lowercase(Locale.ROOT)
             .takeIf { it == "up" || it == "down" }
-            ?: throw BrowserFailure("INVALID_ARGUMENT", "direction 仅支持 up 或 down")
+            ?: throw BrowserFailure("INVALID_ARGUMENT", "direction only supports up or down")
         val amount = args.optInt("amount", 600).coerceIn(1, 5_000)
         val selector = validatedSelector(args, required = false)
         val start = if (direction == "down") BrowserNormalizedPoint(0.5f, 0.72f) else BrowserNormalizedPoint(0.5f, 0.28f)
@@ -1279,7 +1279,7 @@ internal class AgentBrowserSession(
                 start = start,
                 end = end,
                 durationMs = 300,
-                label = if (direction == "down") "向下滚动" else "向上滚动",
+                label = if (direction == "down") "Scroll down" else "Scroll up",
             ),
         )
         val value = evaluateObject(view, BrowserDomScripts.scroll(selector, direction, amount))
@@ -1336,13 +1336,13 @@ internal class AgentBrowserSession(
                 val ex = args.optDouble("end_x", Double.NaN).toFloat()
                 val ey = args.optDouble("end_y", Double.NaN).toFloat()
                 if (listOf(sx, sy, ex, ey).any { it.isNaN() }) {
-                    throw BrowserFailure("INVALID_ARGUMENT", "swipe 需要 direction 或 start_x/start_y/end_x/end_y")
+                    throw BrowserFailure("INVALID_ARGUMENT", "swipe needs direction or start_x/start_y/end_x/end_y")
                 }
                 val normalize: (Float, Int) -> Float = { v, dim -> if (v in 0f..1f) v else (v / dim.coerceAtLeast(1)).coerceIn(0f, 1f) }
                 BrowserNormalizedPoint(normalize(sx, logicalViewportWidth), normalize(sy, logicalViewportHeight)) to
                     BrowserNormalizedPoint(normalize(ex, logicalViewportWidth), normalize(ey, logicalViewportHeight))
             }
-            else -> throw BrowserFailure("INVALID_ARGUMENT", "swipe direction 仅支持 up/down/left/right")
+            else -> throw BrowserFailure("INVALID_ARGUMENT", "swipe direction only supports up/down/left/right")
         }
         val durationMs = args.optInt("duration_ms", 340).coerceIn(140, 1_400)
         emitVisualEffect(
@@ -1351,7 +1351,7 @@ internal class AgentBrowserSession(
                 start = start,
                 end = end,
                 durationMs = durationMs,
-                label = "滑动页面",
+                label = "Swipe page",
             ),
         )
         val usedNative = BrowserNativeInputDriver.swipe(
@@ -1420,7 +1420,7 @@ internal class AgentBrowserSession(
                 val cw = args.optDouble("crop_width", 0.0).toFloat()
                 val ch = args.optDouble("crop_height", 0.0).toFloat()
                 if (cw <= 0f || ch <= 0f) {
-                    throw BrowserFailure("INVALID_ARGUMENT", "crop_width 与 crop_height 必须大于 0")
+                    throw BrowserFailure("INVALID_ARGUMENT", "crop_width and crop_height must be greater than 0")
                 }
                 val normalized = cx in 0f..1f && cy in 0f..1f && cw in 0f..1f && ch in 0f..1f
                 val current = checkNotNull(rawBitmap)
@@ -1474,7 +1474,7 @@ internal class AgentBrowserSession(
             val targetIndex = history.currentIndex + if (backwards) -1 else 1
             targetIndex in 0 until history.size
         }
-        if (!hasTarget) throw BrowserFailure("HISTORY_UNAVAILABLE", "当前没有可用的浏览记录")
+        if (!hasTarget) throw BrowserFailure("HISTORY_UNAVAILABLE", "No browsing history is available")
         val epoch = activeOperationEpoch
         val generation = navigationGeneration.incrementAndGet()
         callOnMain {
@@ -1519,11 +1519,11 @@ internal class AgentBrowserSession(
         val name = args.optString("name").trim().takeIf(String::isNotBlank)
         val urlContains = args.optString("url_contains").trim().takeIf(String::isNotBlank)
         if (selector == null && text == null && role == null && name == null && urlContains == null) {
-            throw BrowserFailure("INVALID_ARGUMENT", "wait_for 需要 selector、text、role/name 或 url_contains 之一")
+            throw BrowserFailure("INVALID_ARGUMENT", "wait_for needs one of selector, text, role/name, or url_contains")
         }
         val state = args.optString("state", "visible").trim().lowercase(Locale.ROOT)
             .takeIf { it in setOf("visible", "hidden", "enabled", "present", "absent") }
-            ?: throw BrowserFailure("INVALID_ARGUMENT", "state 仅支持 visible、hidden、enabled、present 或 absent")
+            ?: throw BrowserFailure("INVALID_ARGUMENT", "state only supports visible, hidden, enabled, present, or absent")
         val timeout = args.optLong("timeout_ms", 6_000L).coerceIn(500L, 30_000L)
         val stableMs = args.optLong("stable_ms", 0L).coerceIn(0L, 3_000L)
         val deadline = System.currentTimeMillis() + timeout
@@ -1560,7 +1560,7 @@ internal class AgentBrowserSession(
             mergeValue(baseEnvelope("wait_for", false, "timeout"), lastDetail)
                 .put("matched", false)
                 .put("code", "WAIT_TIMEOUT")
-                .put("message", "等待的网页条件未在时限内达成"),
+                .put("message", "The waited page condition was not met in time"),
         )
     }
 
@@ -1584,13 +1584,13 @@ internal class AgentBrowserSession(
         return toolResult(
             mergeValue(baseEnvelope("wait_for_selector", false, "not_found"), state)
                 .put("code", "ELEMENT_NOT_FOUND")
-                .put("message", "等待的网页元素未出现"),
+                .put("message", "The waited page element did not appear"),
         )
     }
 
     private fun handleDialog(args: JSONObject): BrowserToolResult {
         val handle = pendingDialogHandle
-            ?: throw BrowserFailure("NO_PENDING_DIALOG", "当前没有待处理的网页弹窗")
+            ?: throw BrowserFailure("NO_PENDING_DIALOG", "There is no pending page dialog")
         val accept = args.optBoolean("accept", true)
         val promptText = if (args.has("text") && !args.isNull("text")) args.optString("text") else null
         val kind = handle.state.kind
@@ -1612,7 +1612,7 @@ internal class AgentBrowserSession(
     private fun setViewportMode(args: JSONObject): BrowserToolResult {
         val rawMode = args.optString("mode").trim()
         val nextMode = BrowserViewportMode.fromWire(rawMode)
-            ?: throw BrowserFailure("INVALID_ARGUMENT", "mode 仅支持 mobile 或 desktop")
+            ?: throw BrowserFailure("INVALID_ARGUMENT", "mode only supports mobile or desktop")
         val view = ensureWebView()
         val changed = viewportMode != nextMode
         val hadPage = currentUrl.isNotBlank()
@@ -1675,7 +1675,7 @@ internal class AgentBrowserSession(
             .put("has_page", currentUrl.isNotBlank())
             .put("reloaded", changed && hadPage)
         if (!hadPage) {
-            envelope.put("note", "已切换为 ${nextMode.wireName} 视口模式；当前无已打开页面，请调用 navigate 打开网页")
+            envelope.put("note", "Switched to ${nextMode.wireName} viewport mode; no page is open, so call navigate to open a page")
         }
         return toolResult(envelope)
     }
@@ -1687,12 +1687,12 @@ internal class AgentBrowserSession(
         val hasX = args.has("coordinate_x") && !args.isNull("coordinate_x")
         val hasY = args.has("coordinate_y") && !args.isNull("coordinate_y")
         if (hasX != hasY) {
-            throw BrowserFailure("INVALID_ARGUMENT", "coordinate_x 与 coordinate_y 必须同时提供")
+            throw BrowserFailure("INVALID_ARGUMENT", "coordinate_x and coordinate_y must both be provided")
         }
         if (ref == null && selector == null && (!allowCoordinates || !hasX)) {
             throw BrowserFailure(
                 "INVALID_ARGUMENT",
-                if (allowCoordinates) "需要 ref、selector 或 coordinate_x/coordinate_y" else "需要 ref 或 selector",
+                if (allowCoordinates) "Need ref, selector, or coordinate_x/coordinate_y" else "Need ref or selector",
             )
         }
         val x = if (hasX) coordinateFrom(args, "coordinate_x") else null
@@ -1709,7 +1709,7 @@ internal class AgentBrowserSession(
     private fun coordinateFrom(args: JSONObject, name: String): Int {
         val value = (args.opt(name) as? Number)?.toDouble()
         if (value == null || value != value.toInt().toDouble()) {
-            throw JSONException("$name 必须是整数坐标")
+            throw JSONException("$name must be an integer coordinate")
         }
         return value.toInt()
     }
@@ -1717,7 +1717,7 @@ internal class AgentBrowserSession(
     private fun validatedSelector(args: JSONObject, required: Boolean): String? {
         val selector = args.optString("selector").trim()
         if (selector.isBlank()) {
-            if (required) throw BrowserFailure("INVALID_ARGUMENT", "缺少 CSS selector")
+            if (required) throw BrowserFailure("INVALID_ARGUMENT", "Missing CSS selector")
             return null
         }
         return selector
@@ -1733,7 +1733,7 @@ internal class AgentBrowserSession(
     private fun requirePage(): WebView {
         val view = ensureWebView()
         if (!snapshots.value.available || currentUrl.isBlank()) {
-            throw BrowserFailure("NO_PAGE", "当前没有网页，请先调用 navigate")
+            throw BrowserFailure("NO_PAGE", "No page is open; call navigate first")
         }
         throwIfInterrupted()
         return view
@@ -1790,7 +1790,7 @@ internal class AgentBrowserSession(
             navigationGeneration.incrementAndGet()
             pendingMainNavigationAtMs = 0L
             mainHandler.post { runCatching { webView?.stopLoading() } }
-            throw BrowserFailure("ACTION_TIMEOUT", "网页操作后的页面加载超时", "timeout")
+            throw BrowserFailure("ACTION_TIMEOUT", "Page load timed out after the page action", "timeout")
         }
         if (currentUrl != beforeUrl && currentTitle.isBlank() && pendingDialogHandle == null) {
             Thread.sleep(80L)
@@ -1911,38 +1911,38 @@ internal class AgentBrowserSession(
     private fun defaultActionLabel(action: String, args: JSONObject): String = when (action) {
         "navigate" -> {
             val host = hostOf(args.optString("url"))
-            if (host.isNotBlank()) "打开 $host" else "打开网页"
+            if (host.isNotBlank()) "Open $host" else "Open page"
         }
-        "snapshot" -> "扫描页面元素"
-        "get_readable" -> "提取正文"
-        "get_text" -> "读取文本"
-        "find_elements" -> "查找元素"
-        "click" -> "点击网页"
-        "fill", "type" -> "输入内容"
-        "select_option" -> "选择下拉项"
-        "set_checked" -> "切换勾选项"
-        "press_key" -> "按键 ${args.optString("key")}".trim()
-        "scroll" -> if (args.optString("direction", "down") == "up") "向上滚动" else "向下滚动"
-        "swipe" -> "滑动页面"
-        "screenshot" -> if (args.optBoolean("annotate", false)) "标注截图" else "截取画面"
-        "wait_for", "wait_for_selector" -> "等待页面就绪"
-        "handle_dialog" -> "处理网页弹窗"
-        "set_viewport_mode" -> if (args.optString("mode") == "desktop") "切换桌面视图" else "切换移动视图"
-        "go_back" -> "后退"
-        "go_forward" -> "前进"
-        "reload" -> "刷新页面"
-        else -> "浏览网页"
+        "snapshot" -> "Scan page elements"
+        "get_readable" -> "Extract readable text"
+        "get_text" -> "Read text"
+        "find_elements" -> "Find elements"
+        "click" -> "Click page"
+        "fill", "type" -> "Enter content"
+        "select_option" -> "Select dropdown item"
+        "set_checked" -> "Toggle checked item"
+        "press_key" -> "Press ${args.optString("key")}".trim()
+        "scroll" -> if (args.optString("direction", "down") == "up") "Scroll up" else "Scroll down"
+        "swipe" -> "Swipe page"
+        "screenshot" -> if (args.optBoolean("annotate", false)) "Annotate screenshot" else "Capture screenshot"
+        "wait_for", "wait_for_selector" -> "Wait for page ready"
+        "handle_dialog" -> "Handle page dialog"
+        "set_viewport_mode" -> if (args.optString("mode") == "desktop") "Switch to desktop view" else "Switch to mobile view"
+        "go_back" -> "Back"
+        "go_forward" -> "Forward"
+        "reload" -> "Reload page"
+        else -> "Browse page"
     }
 
     private fun throwIfInterrupted() {
         if (isDataClearing() || interrupted.get() || activeOperationEpoch == 0L) {
-            throw BrowserFailure("CANCELLED", "操作已取消", "cancelled")
+            throw BrowserFailure("CANCELLED", "Operation cancelled", "cancelled")
         }
     }
 
     private fun requireActiveOperation(epoch: Long) {
         if (isDataClearing() || epoch == 0L || activeOperationEpoch != epoch || interrupted.get()) {
-            throw BrowserFailure("CANCELLED", "操作已取消", "cancelled")
+            throw BrowserFailure("CANCELLED", "Operation cancelled", "cancelled")
         }
     }
 
@@ -2062,14 +2062,14 @@ internal class AgentBrowserSession(
         val future = CompletableFuture<String>()
         mainHandler.post {
             if (isDataClearing() || webView !== view || interrupted.get() || activeOperationEpoch != epoch || epoch == 0L) {
-                future.completeExceptionally(BrowserFailure("CANCELLED", "操作已取消", "cancelled"))
+                future.completeExceptionally(BrowserFailure("CANCELLED", "Operation cancelled", "cancelled"))
             } else {
                 runCatching {
                     view.evaluateJavascript(fullScript) { raw ->
                         if (!isDataClearing() && !interrupted.get() && activeOperationEpoch == epoch) {
                             future.complete(raw ?: "null")
                         } else {
-                            future.completeExceptionally(BrowserFailure("CANCELLED", "操作已取消", "cancelled"))
+                            future.completeExceptionally(BrowserFailure("CANCELLED", "Operation cancelled", "cancelled"))
                         }
                     }
                 }.onFailure(future::completeExceptionally)
@@ -2085,7 +2085,7 @@ internal class AgentBrowserSession(
                 activeOperationEpoch = 0L
             }
             mainHandler.post { runCatching { view.stopLoading() } }
-            throw BrowserFailure("SCRIPT_TIMEOUT", "网页响应超时", "timeout")
+            throw BrowserFailure("SCRIPT_TIMEOUT", "Page response timed out", "timeout")
         } catch (error: ExecutionException) {
             throw error.cause ?: error
         }
@@ -2097,23 +2097,23 @@ internal class AgentBrowserSession(
         val outer = runCatching { JSONTokener(raw).nextValue() }.getOrNull()
         val decoded = when (outer) {
             is String -> outer
-            null, JSONObject.NULL -> throw BrowserFailure("SCRIPT_FAILED", "网页没有返回可读结果")
+            null, JSONObject.NULL -> throw BrowserFailure("SCRIPT_FAILED", "The page did not return a readable result")
             else -> outer.toString()
         }
         val envelope = runCatching { JSONObject(decoded) }
-            .getOrElse { throw BrowserFailure("SCRIPT_FAILED", "网页结果格式无效") }
+            .getOrElse { throw BrowserFailure("SCRIPT_FAILED", "Invalid page result format") }
         if (!envelope.optBoolean("ok", false)) {
             val code = envelope.optString("code").ifBlank { envelope.optString("error") }
             val explicitMessage = envelope.optString("message").takeIf(String::isNotBlank)
             val message = explicitMessage ?: when {
                 code.contains("TARGET_NOT_FOUND") ||
                     code.contains("TARGET_NOT_VISIBLE") ||
-                    code.contains("TARGET_OCCLUDED") -> "目标网页元素不可见或被其他内容遮挡"
-                code.contains("TARGET_DISABLED") -> "目标网页元素当前不可操作"
-                code.contains("TARGET_NOT_EDITABLE") -> "目标网页元素不可输入"
-                code.contains("STALE_SNAPSHOT") || code.contains("STALE_ELEMENT") -> "网页元素快照已过期，请先重新 snapshot"
-                code.contains("not a valid selector", ignoreCase = true) -> "CSS selector 无效"
-                else -> "网页元素操作失败"
+                    code.contains("TARGET_OCCLUDED") -> "Target page element is not visible or is covered by other content"
+                code.contains("TARGET_DISABLED") -> "Target page element cannot be operated right now"
+                code.contains("TARGET_NOT_EDITABLE") -> "Target page element is not editable"
+                code.contains("STALE_SNAPSHOT") || code.contains("STALE_ELEMENT") -> "Page element snapshot is stale; snapshot again first"
+                code.contains("not a valid selector", ignoreCase = true) -> "Invalid CSS selector"
+                else -> "Page element action failed"
             }
             val failureCode = when {
                 code in setOf(
@@ -2220,7 +2220,7 @@ internal class AgentBrowserSession(
 
     private fun failureResult(action: String, throwable: Throwable): BrowserToolResult {
         val failure = throwable as? BrowserFailure
-        val message = failure?.message ?: if (throwable is JSONException) throwable.message.orEmpty() else "浏览器操作失败"
+        val message = failure?.message ?: if (throwable is JSONException) throwable.message.orEmpty() else "Browser operation failed"
         if (failure?.code !in setOf("CANCELLED", "USER_CONTROL_ACTIVE")) {
             runCatching {
                 callOnMain {
@@ -2317,7 +2317,7 @@ internal class AgentBrowserSession(
             future.get(JAVASCRIPT_TIMEOUT_MS, TimeUnit.MILLISECONDS)
         } catch (_: TimeoutException) {
             future.cancel(true)
-            throw BrowserFailure("MAIN_THREAD_TIMEOUT", "浏览器主线程响应超时", "timeout")
+            throw BrowserFailure("MAIN_THREAD_TIMEOUT", "Browser main thread response timed out", "timeout")
         } catch (error: ExecutionException) {
             throw error.cause ?: error
         }
@@ -2333,7 +2333,7 @@ internal class AgentBrowserSession(
             val targetUrl = request.url?.toString().orEmpty()
             if (BrowserWebViewController.isExternalAppScheme(targetUrl)) {
                 val scheme = BrowserWebViewController.externalSchemeLabel(targetUrl)
-                blockedExternalSchemeNotice = "已阻止网页自动跳转到外部应用（$scheme://）"
+                blockedExternalSchemeNotice = "Blocked the page from automatically opening an external app ($scheme://)"
                 return true
             }
             if (request.isForMainFrame && targetUrl.isNotBlank()) {
@@ -2395,7 +2395,7 @@ internal class AgentBrowserSession(
 
         override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
             if (webView !== view || !request.isForMainFrame) return
-            setNavigationErrorOnMain("NETWORK_ERROR", "页面加载失败，请检查网络连接")
+            setNavigationErrorOnMain("NETWORK_ERROR", "Page load failed; check the network connection")
         }
 
         override fun onReceivedHttpError(
@@ -2406,7 +2406,7 @@ internal class AgentBrowserSession(
             if (webView !== view || !request.isForMainFrame) return
             currentHttpStatus = errorResponse.statusCode
             if (errorResponse.statusCode >= 400) {
-                currentError = "网页返回 HTTP ${errorResponse.statusCode}"
+                currentError = "Page returned HTTP ${errorResponse.statusCode}"
             }
             publishSnapshotOnMain()
         }
@@ -2416,14 +2416,14 @@ internal class AgentBrowserSession(
             mainHandler.post {
                 if (webView === view) {
                     destroyWebViewOnMain()
-                    currentError = "网页渲染进程已退出，请重新打开页面"
+                    currentError = "Page renderer process exited; reopen the page"
                     currentLoading = false
                     currentPageVisible = false
                     committedMainFrameUrl = ""
                     publishSnapshotOnMain()
                 }
             }
-            currentLoadWaiter?.complete(LoadOutcome(false, "RENDERER_GONE", "网页渲染进程已退出"))
+            currentLoadWaiter?.complete(LoadOutcome(false, "RENDERER_GONE", "Page renderer process exited"))
             return true
         }
     }

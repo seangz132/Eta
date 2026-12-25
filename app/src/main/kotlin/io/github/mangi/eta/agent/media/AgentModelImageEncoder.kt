@@ -133,16 +133,16 @@ internal object AgentModelImageEncoder {
         source: String,
     ): AgentModelClient.ModelImage {
         // Bitmap 尚无文件编码，仅序列化一次 PNG；不缩放、不铺底、不转换像素。
-        require(!bitmap.isRecycled && bitmap.width > 0 && bitmap.height > 0) { "图片位图不可用" }
+        require(!bitmap.isRecycled && bitmap.width > 0 && bitmap.height > 0) { "Image bitmap is unavailable" }
         val initialCapacity = minOf(
             bitmap.width * bitmap.height / 4,
             2 * 1024 * 1024,
         ).coerceAtLeast(32 * 1024)
         val output = ByteArrayOutputStream(initialCapacity)
-        check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)) { "图片编码失败" }
+        check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)) { "Image encoding failed" }
         val encoded = output.toByteArray()
         require(encoded.isNotEmpty() && encoded.size <= MAX_SCREEN_IMAGE_BYTES) {
-            "图片数据过大：${encoded.size}"
+            "Image data is too large: ${encoded.size}"
         }
         return AgentModelClient.ModelImage(
             reference = "data:image/png;base64,${Base64.encodeToString(encoded, Base64.NO_WRAP)}",
@@ -237,7 +237,7 @@ internal object AgentModelImageEncoder {
         budget: ModelImageBudget,
         flattenAlpha: Boolean,
     ): AgentModelClient.ModelImage {
-        require(!bitmap.isRecycled && bitmap.width > 0 && bitmap.height > 0) { "图片位图不可用" }
+        require(!bitmap.isRecycled && bitmap.width > 0 && bitmap.height > 0) { "Image bitmap is unavailable" }
         var current = renderBitmap(
             bitmap = bitmap,
             target = targetSize(bitmap.width, bitmap.height, budget),
@@ -303,9 +303,9 @@ internal object AgentModelImageEncoder {
             2 * 1024 * 1024,
         ).coerceAtLeast(32 * 1024)
         val output = ByteArrayOutputStream(initialCapacity)
-        check(bitmap.compress(Bitmap.CompressFormat.JPEG, quality, output)) { "图片编码失败" }
+        check(bitmap.compress(Bitmap.CompressFormat.JPEG, quality, output)) { "Image encoding failed" }
         val encoded = output.toByteArray()
-        require(encoded.isNotEmpty()) { "图片内容为空" }
+        require(encoded.isNotEmpty()) { "Image content is empty" }
         return encoded
     }
 
@@ -428,7 +428,7 @@ internal object AgentModelImageEncoder {
         if (uri.scheme == "content") {
             return {
                 context.contentResolver.openInputStream(uri)
-                    ?: error("无法打开本地图片")
+                    ?: error("Unable to open the local image")
             }
         }
         val file = when (uri.scheme) {

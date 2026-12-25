@@ -31,10 +31,10 @@ internal object RootlessLinuxInstaller {
                 while (true) {
                     coroutineContext.ensureActive()
                     val entry = tar.nextEntry ?: break
-                    require(++entries <= MAX_ENTRIES) { "归档条目过多" }
+                    require(++entries <= MAX_ENTRIES) { "The archive has too many entries" }
                     val path = normalizedArchivePath(entry.name, stripComponents) ?: continue
                     val target = safePath(root, path)
-                    require(entry.size >= 0 && entry.size <= MAX_EXPANDED_BYTES - bytes) { "归档展开大小超限" }
+                    require(entry.size >= 0 && entry.size <= MAX_EXPANDED_BYTES - bytes) { "The extracted archive size exceeds the limit" }
                     bytes += entry.size
                     when {
                         entry.isDirectory -> require(target.mkdirs() || target.isDirectory)
@@ -44,7 +44,7 @@ internal object RootlessLinuxInstaller {
                             require(!Files.isSymbolicLink(target.toPath()))
                             val available = root.usableSpace
                             if (available > 0 && entry.size + 16L * 1024 * 1024 > available) {
-                                throw RootlessInstallFailure("INSUFFICIENT_STORAGE", "存储空间不足，请清理内部存储后重试")
+                                throw RootlessInstallFailure("INSUFFICIENT_STORAGE", "Not enough storage. Free internal storage and retry.")
                             }
                             target.outputStream().use { output ->
                                 val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
@@ -52,7 +52,7 @@ internal object RootlessLinuxInstaller {
                                 while (remaining > 0) {
                                     coroutineContext.ensureActive()
                                     val count = tar.read(buffer, 0, minOf(buffer.size.toLong(), remaining).toInt())
-                                    if (count < 0) throw IOException("归档内容不完整")
+                                    if (count < 0) throw IOException("The archive content is incomplete")
                                     output.write(buffer, 0, count)
                                     remaining -= count
                                 }
@@ -61,7 +61,7 @@ internal object RootlessLinuxInstaller {
                             if (entry.mode and 0b001001001 != 0) require(target.setExecutable(true, false))
                         }
                         entry.isCharacterDevice || entry.isBlockDevice || entry.isFIFO -> Unit
-                        else -> throw IOException("不支持的归档条目")
+                        else -> throw IOException("Unsupported archive entry")
                     }
                 }
             }
@@ -77,45 +77,45 @@ internal object RootlessLinuxInstaller {
                 val source = safePath(root, requireNotNull(normalizedArchivePath(linkName, stripComponents)))
                 if (!source.isFile || Files.isSymbolicLink(source.toPath())) continue
                 require(target.parentFile!!.mkdirs() || target.parentFile!!.isDirectory)
-                require(!Files.exists(target.toPath(), LinkOption.NOFOLLOW_LINKS)) { "重复归档路径" }
+                require(!Files.exists(target.toPath(), LinkOption.NOFOLLOW_LINKS)) { "Duplicate archive path" }
                 Files.createLink(target.toPath(), source.toPath())
                 iterator.remove()
                 resolved = true
             }
-            require(resolved) { "归档硬链接目标不存在或形成循环" }
+            require(resolved) { "The archive hard-link target is missing or forms a cycle" }
         }
         links.filterNot { it.third }.forEach { (target, linkName) ->
             coroutineContext.ensureActive()
             require('\u0000' !in linkName && linkName.isNotEmpty())
             val source = if (linkName.startsWith('/')) File(root, linkName.removePrefix("/")) else File(target.parentFile, linkName)
             val normalized = source.toPath().normalize()
-            require(normalized.startsWith(root.toPath())) { "归档链接越界" }
+            require(normalized.startsWith(root.toPath())) { "The archive link escapes the destination" }
             require(target.parentFile!!.mkdirs() || target.parentFile!!.isDirectory)
-            require(!Files.exists(target.toPath(), LinkOption.NOFOLLOW_LINKS)) { "重复归档路径" }
+            require(!Files.exists(target.toPath(), LinkOption.NOFOLLOW_LINKS)) { "Duplicate archive path" }
             Files.createSymbolicLink(target.toPath(), target.parentFile!!.toPath().relativize(normalized))
         }
     }
 
     private fun normalizedArchivePath(raw: String, strip: Int): String? {
-        require(!raw.startsWith('/') && '\u0000' !in raw) { "归档路径无效" }
+        require(!raw.startsWith('/') && '\u0000' !in raw) { "Invalid archive path" }
         val segments = raw.split('/').filter { it.isNotEmpty() && it != "." }
-        require(segments.none { it == ".." }) { "归档路径越界" }
+        require(segments.none { it == ".." }) { "The archive path escapes the destination" }
         return segments.drop(strip).joinToString("/").takeIf { it.isNotEmpty() }
     }
 
     private fun safePath(root: File, relative: String): File {
         val path = File(root, relative).canonicalFile
-        require(path.toPath().startsWith(root.toPath()) && path != root) { "归档路径越界" }
+        require(path.toPath().startsWith(root.toPath()) && path != root) { "The archive path escapes the destination" }
         return path
     }
 
     suspend fun installBase(artifact: VerifiedArtifact, archive: File, rootfs: File, distribution: LinuxDistribution): Boolean {
         val staging = File(rootfs.parentFile, "rootfs.installing")
         try {
-            if (!staging.parentFile!!.mkdirs() && !staging.parentFile!!.isDirectory) throw RootlessInstallFailure("INSTALL_DIRECTORY_UNAVAILABLE", "无法创建环境目录，请检查内部存储")
+            if (!staging.parentFile!!.mkdirs() && !staging.parentFile!!.isDirectory) throw RootlessInstallFailure("INSTALL_DIRECTORY_UNAVAILABLE", "Unable to create the environment directory. Check internal storage.")
             val available = staging.parentFile!!.usableSpace
-            if (available in 1 until 512L * 1024 * 1024) throw RootlessInstallFailure("INSUFFICIENT_STORAGE", "安装 Linux 至少需要 512 MB 可用内部存储，请清理后重试")
-            if (staging.exists() && !staging.deleteRecursively()) throw RootlessInstallFailure("STAGING_CLEANUP_FAILED", "无法清理未完成安装，请重启 Eta 后重试")
+            if (available in 1 until 512L * 1024 * 1024) throw RootlessInstallFailure("INSUFFICIENT_STORAGE", "Installing Linux needs at least 512 MB of free internal storage. Free space and retry.")
+            if (staging.exists() && !staging.deleteRecursively()) throw RootlessInstallFailure("STAGING_CLEANUP_FAILED", "Unable to clean the unfinished install. Restart Eta and retry.")
             extract(archive, staging, xz = distribution == LinuxDistribution.DEBIAN, stripComponents = if (distribution == LinuxDistribution.DEBIAN) 1 else 0)
             listOf("proc", "sys", "dev", "dev/shm", "workspace", "storage/emulated/0", "tmp", "usr/local/bin", "root").forEach { File(staging, it).mkdirs() }
             File(staging, "etc/resolv.conf").apply {
@@ -138,10 +138,10 @@ internal object RootlessLinuxInstaller {
             }
             File(staging, "usr/local/bin/${helper.first}").apply { writeText(helper.second + "\n"); setExecutable(true, false) }
             val result = InstallerShellRunner.run("/bin/sh -c ':'", 20, distribution.terminalEnvironment, staging.absolutePath)
-            if (result.exitCode != 0) throw RootlessInstallFailure("PROOT_START_FAILED", "免 Root Linux 无法启动（退出码 ${result.exitCode}），请确认使用受支持的 64 位设备并重试")
+            if (result.exitCode != 0) throw RootlessInstallFailure("PROOT_START_FAILED", "Rootless Linux failed to start (exit code ${result.exitCode}). Confirm this is a supported 64-bit device and retry.")
             File(staging, LinuxEnvironmentPaths.READY_MARKER).writeText("version=${artifact.version}\nsha256=${artifact.sha256}\nbackend=proot\n")
-            if (rootfs.exists()) throw RootlessInstallFailure("ENVIRONMENT_ALREADY_EXISTS", "已保留原环境目录，无法覆盖；请先导出所需文件再处理未完成的环境")
-            if (!staging.renameTo(rootfs)) throw RootlessInstallFailure("ENVIRONMENT_ACTIVATION_FAILED", "无法启用新环境，请检查内部存储空间后重试")
+            if (rootfs.exists()) throw RootlessInstallFailure("ENVIRONMENT_ALREADY_EXISTS", "The original environment directory was kept and cannot be overwritten. Export needed files first, then handle the unfinished environment.")
+            if (!staging.renameTo(rootfs)) throw RootlessInstallFailure("ENVIRONMENT_ACTIVATION_FAILED", "Unable to enable the new environment. Check internal storage and retry.")
             return true
         } finally {
             if (staging.exists()) staging.deleteRecursively()

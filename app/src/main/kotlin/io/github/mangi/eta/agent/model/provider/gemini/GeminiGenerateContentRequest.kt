@@ -133,10 +133,10 @@ internal object GeminiGenerateContentRequest {
         val effort = config.effectiveReasoningEffort
         if (capabilities != null) {
             require(effort in capabilities.selectableEfforts) {
-                "当前 Gemini 模型不支持 ${effort.displayName} thinking effort"
+                "The current Gemini model does not support ${effort.displayName} thinking effort"
             }
             require(!capabilities.mandatory || effort != ReasoningEffort.OFF) {
-                "当前 Gemini 模型强制启用思考，不能选择 Off"
+                "The current Gemini model requires thinking, so Off cannot be selected"
             }
         }
         if (effort == ReasoningEffort.OFF) {

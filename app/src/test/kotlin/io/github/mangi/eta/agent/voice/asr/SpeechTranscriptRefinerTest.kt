@@ -58,7 +58,8 @@ class SpeechTranscriptRefinerTest {
         assertEquals(ProviderRequestPurpose.TRANSCRIPT_REFINE, request.purpose)
         assertEquals(0, request.effectiveTools.size)
         // 识别文字只作为用户数据进入请求，系统提示不拼接用户内容。
-        assertEquals(SpeechTranscriptRefiner.SYSTEM_PROMPT, (request.messages[0] as AgentMessage.System).content)
+        assertTrue((request.messages[0] as AgentMessage.System).content.startsWith(SpeechTranscriptRefiner.SYSTEM_PROMPT))
+        assertTrue((request.messages[0] as AgentMessage.System).content.contains("Gmail"))
         assertTrue((request.messages[1] as AgentMessage.User).plainText().contains("用配森解析杰森"))
     }
 
